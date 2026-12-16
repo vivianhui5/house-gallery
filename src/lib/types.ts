@@ -1,0 +1,86 @@
+export type Variant = 'original' | 'display' | 'thumb' | 'tiny'
+
+export type Photo = {
+  id: string
+  /** Full-quality original, exactly as uploaded. */
+  originalKey: string
+  /** Large resized copy for normal viewing (falls back to the original). */
+  displayKey: string
+  /** Small copy for grids (falls back to the display copy). */
+  thumbKey: string
+  /** Very small copy, only ever shown blurred behind a lock. */
+  tinyKey: string | null
+  width: number
+  height: number
+  caption: string
+  fileName: string
+  /** Extra password for just this photo (on top of any folder password), encrypted. */
+  passwordEnc: string | null
+  /** Changes whenever the password changes, so old unlocks stop working. */
+  passwordVersion: string
+}
+
+export type Folder = {
+  id: string
+  slug: string
+  name: string
+  coverPhotoId: string | null
+  /** Folder password, encrypted with DATA_ENCRYPTION_KEY. Null means public. */
+  passwordEnc: string | null
+  passwordVersion: string
+  photos: Photo[]
+}
+
+export type Property = {
+  street: string
+  cityStateZip: string
+  price: string
+  beds: string
+  baths: string
+  sqft: string
+  description: string
+  contactName: string
+  contactEmail: string
+  contactPhone: string
+  /** Main cover photo for the home page. */
+  cover: { folderId: string; photoId: string } | null
+  coverCaption: string
+}
+
+export type Gallery = {
+  property: Property
+  folders: Folder[]
+  updatedAt: string
+}
+
+export const emptyGallery = (): Gallery => ({
+  property: {
+    street: '2507 Northfield',
+    cityStateZip: '',
+    price: '',
+    beds: '',
+    baths: '',
+    sqft: '',
+    description: '',
+    contactName: '',
+    contactEmail: '',
+    contactPhone: '',
+    cover: null,
+    coverCaption: '',
+  },
+  folders: [],
+  updatedAt: new Date(0).toISOString(),
+})
+
+/** What visitors' browsers receive: never includes passwords. */
+export type PublicPhoto = {
+  id: string
+  n: number
+  width: number
+  height: number
+  caption: string
+  /** The visitor can't see this photo yet. */
+  locked: boolean
+  /** This photo has its own password. */
+  ownLock: boolean
+}

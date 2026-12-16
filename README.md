@@ -1,0 +1,89 @@
+# 2507 Northfield: house photo gallery
+
+A simple site for sharing photos of the house with buyers, at `2507northfield.atqhunter.com`.
+
+- **Visitors:** browse rooms, open photos full screen, zoom in to the full-quality original, read captions, contact the seller.
+- **Admin (`/admin`):** sign in, edit property details, add and reorder folders, upload photos, write captions, choose covers.
+- **Passwords:** lock a whole folder, or a single photo (inside a locked folder a photo can have an extra password on top). Visitors stay unlocked on their device for 30 days. Changing a password locks everyone out again.
+
+## How it fits together
+
+| Piece | What it does |
+| --- | --- |
+| **Vercel** | Runs the Next.js site. Stores nothing. |
+| **Cloudflare R2** (one *private* bucket) | Holds every photo (original + resized copies) and `gallery.json` (folders, captions, settings). |
+| **Environment variables** | Hold every secret. Never committed. |
+
+Images are never public R2 links. Every image goes through `/media/<photo>/<size>`, which checks the
+visitor's access and then hands out a short-lived signed R2 link. So a protected photo can't be
+opened by guessing or sharing its address.
+
+### Security
+
+- Admin password: only a one-way **scrypt hash** is stored (`ADMIN_PASSWORD_HASH`).
+- Folder and photo passwords: **encrypted with AES-256-GCM** (`DATA_ENCRYPTION_KEY`) before they're saved in R2. The admin can still see and copy them.
+- Cookies are signed (`SESSION_SECRET`), `httpOnly`, `secure` and `sameSite=lax`. Wrong passwords are slowed down.
+- `.env*` files (except `.env.example`) and `/.data` are git-ignored. **Never put real values in `.env.example` or anywhere in the repo.**
+
+## Setup
+
+### 1. Cloudflare R2
+
+1. Cloudflare dashboard → **R2** → **Create bucket**, e.g. `house-gallery`. Leave **public access off**.
+2. Bucket → **Settings → CORS policy** → add (replace the origin with yours; keep localhost only while testing):
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://2507northfield.atqhunter.com", "http://localhost:3000"],
+       "AllowedMethods": ["PUT", "GET"],
+       "AllowedHeaders": ["content-type"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+3. R2 → **Manage R2 API tokens** → **Create API token** → permission *Object Read & Write*, limited to this bucket. Note the **Access Key ID**, **Secret Access Key**, and your **Account ID**.
+
+### 2. Secrets
+
+```bash
+npm run hash-password
+```
+
+```bash
+openssl rand -base64 48
+```
+
+Run the `openssl` command twice: once for `SESSION_SECRET`, once for `DATA_ENCRYPTION_KEY`. Keep `DATA_ENCRYPTION_KEY` safe: if it's lost or changed, saved folder/photo passwords can't be read and you'd set them again.
+
+### 3. Vercel
+
+1. Import the GitHub repo in Vercel (framework: Next.js, defaults are fine).
+2. **Settings → Environment Variables**: add every name from `.env.example` with your values.
+3. **Settings → Domains** → add `2507northfield.atqhunter.com`. Vercel shows a DNS record (usually a `CNAME` to `cname.vercel-dns.com`). Add it wherever `atqhunter.com`'s DNS is managed.
+4. Deploy, then sign in at `https://2507northfield.atqhunter.com/admin`.
+
+## Local development
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env.local
+```
+
+Fill in `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `SESSION_SECRET` and `DATA_ENCRYPTION_KEY`. Leave the `R2_` values empty to store
+everything in `./.data` instead (local only: production refuses to run without R2).
+
+```bash
+npm run dev
+```
+
+## Routes
+
+| Path | Page |
+| --- | --- |
+| `/` | Overview: cover, details, contact, rooms |
+| `/<room>` | A folder, e.g. `/kitchen` |
+| `/<room>/<n>` | Photo *n* full screen, e.g. `/kitchen/3` |
+| `/admin` | Admin (sign in at `/admin/login`) |
