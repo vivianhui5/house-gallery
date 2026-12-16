@@ -68,6 +68,7 @@ export async function uploadPhoto(
   file: File,
   onProgress: (fraction: number) => void,
   after: Promise<unknown> = Promise.resolve(),
+  extras: { caption?: string; password?: string | null } = {},
 ): Promise<AdminPhoto> {
   const variants = await makeVariants(file)
   const target = await createUploadTarget(folderId, { type: file.type, hasVariants: Boolean(variants) })
@@ -103,7 +104,7 @@ export async function uploadPhoto(
       width: variants?.width ?? 0,
       height: variants?.height ?? 0,
       fileName: file.name,
-    }),
+    }, extras),
   )
   onProgress(1)
   return {
@@ -117,7 +118,7 @@ export async function uploadPhoto(
     caption: photo.caption,
     fileName: photo.fileName,
     passwordVersion: photo.passwordVersion,
-    password: null,
+    password: extras.password ?? null,
   }
 }
 

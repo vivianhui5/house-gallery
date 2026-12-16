@@ -49,7 +49,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const password = String(formData.get('password') ?? '').slice(0, 500)
   if (!checkCredentials(email, password)) {
     await new Promise((r) => setTimeout(r, 800)) // slow down guessing
-    return { error: 'That email and password don’t match.', email }
+    return { error: 'Invalid email or password', email }
   }
   await startSession()
   redirect('/admin')
@@ -88,16 +88,17 @@ export async function setHomeCover(folderId: string, photoId: string) {
 
 // ---------- folders ----------
 
-export async function createFolder(name: string): Promise<Folder> {
+export async function createFolder(name: string, password: string | null = null): Promise<Folder> {
   await requireAdmin()
   const clean = name.trim().slice(0, 80) || 'New folder'
+  const pw = cleanPassword(password)
   const folder = await mutateGallery((g) => {
     const f: Folder = {
       id: id(),
       slug: slugify(clean, g.folders.map((x) => x.slug)),
       name: clean,
       coverPhotoId: null,
-      passwordEnc: null,
+      passwordEnc: pw ? encryptSecret(pw) : null,
       passwordVersion: id(),
       photos: [],
     }
@@ -190,8 +191,10 @@ export async function createUploadTarget(
 export async function addPhoto(
   folderId: string,
   input: Pick<Photo, 'id' | 'originalKey' | 'displayKey' | 'thumbKey' | 'tinyKey' | 'width' | 'height' | 'fileName'>,
+  extras: { caption?: string; password?: string | null } = {},
 ): Promise<Photo> {
   await requireAdmin()
+  const pw = cleanPassword(extras.password ?? null)
   const prefix = `photos/${folderId}/${input.id}/`
   for (const k of [input.originalKey, input.displayKey, input.thumbKey, input.tinyKey]) {
     if (k !== null && !k.startsWith(prefix)) throw new Error('Bad photo key')
@@ -205,8 +208,8 @@ export async function addPhoto(
     width: Math.round(input.width) || 0,
     height: Math.round(input.height) || 0,
     fileName: String(input.fileName).slice(0, 200),
-    caption: '',
-    passwordEnc: null,
+    caption: String(extras.caption ?? '').slice(0, 5000),
+    passwordEnc: pw ? encryptSecret(pw) : null,
     passwordVersion: id(),
   }
   await mutateGallery((g) => {
@@ -226,10 +229,12 @@ export async function updateCaption(folderId: string, photoId: string, caption: 
   await done()
 }
 
-export async function setFolderCover(folderId: string, photoId: string) {
+export async function setFolderCover(folderId: string, photoId: string | null) {
   await requireAdmin()
   await mutateGallery((g) => {
-    findFolder(g, folderId).coverPhotoId = photoId
+    const f = findFolder(g, folderId)
+    if (photoId !== null && !f.photos.some((p) => p.id === photoId)) throw new Error('Photo not found')
+    f.coverPhotoId = photoId
   })
   await done()
 }
@@ -253,6 +258,35 @@ export async function reorderPhotos(folderId: string, ids: string[]) {
   await mutateGallery((g) => {
     const order = new Map(ids.map((x, i) => [x, i]))
     findFolder(g, folderId).photos.sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9))
+  })
+  await done()
+}
+
+/** Moves a photo to another folder, or to the main page (LOOSE_ID). Its stored files stay where they are. */
+export async function movePhoto(fromId: string, photoId: string, toId: string) {
+  await requireAdmin()
+  if (fromId === toId) return
+  await mutateGallery((g) => {
+    const from = findFolder(g, fromId)
+    const to = findFolder(g, toId)
+    const p = from.photos.find((x) => x.id === photoId)
+    if (!p) throw new Error('Photo not found')
+    from.photos = from.photos.filter((x) => x.id !== photoId)
+    if (from.coverPhotoId === photoId) from.coverPhotoId = null
+    to.photos.push(p)
+    if (g.property.cover?.photoId === photoId) g.property.cover = { folderId: toId, photoId }
+  })
+  await done()
+}
+
+/** The main admin grid mixes folders and main-page photos; each keeps its own order. */
+export async function reorderHome(folderIds: string[], photoIds: string[]) {
+  await requireAdmin()
+  await mutateGallery((g) => {
+    const fo = new Map(folderIds.map((x, i) => [x, i]))
+    g.folders.sort((a, b) => (fo.get(a.id) ?? 1e9) - (fo.get(b.id) ?? 1e9))
+    const po = new Map(photoIds.map((x, i) => [x, i]))
+    g.loose.photos.sort((a, b) => (po.get(a.id) ?? 1e9) - (po.get(b.id) ?? 1e9))
   })
   await done()
 }
