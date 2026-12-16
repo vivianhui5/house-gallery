@@ -13,6 +13,9 @@ export function SiteHeader({ street }: { street: string }) {
             Rooms
           </Link>
           <CopyLinkButton className="link-btn hide-sm" />
+          <Link href="/admin" className="admin-link" prefetch={false}>
+            Admin
+          </Link>
           <Link href="/#contact" className="btn">
             Contact seller
           </Link>

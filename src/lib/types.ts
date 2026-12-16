@@ -55,8 +55,8 @@ export type Gallery = {
 
 export const emptyGallery = (): Gallery => ({
   property: {
-    street: '2507 Northfield',
-    cityStateZip: '',
+    street: '2507 Northfield Rd',
+    cityStateZip: 'Charlottesville, VA 22901',
     price: '',
     beds: '',
     baths: '',

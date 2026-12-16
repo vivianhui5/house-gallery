@@ -9,8 +9,8 @@ const sans = Instrument_Sans({
 })
 
 export const metadata: Metadata = {
-  title: { default: '2507 Northfield', template: '%s · 2507 Northfield' },
-  description: 'Photos of 2507 Northfield, for sale.',
+  title: { default: '2507 Northfield Rd, Charlottesville, VA', template: '%s · 2507 Northfield Rd' },
+  description: 'Photos of 2507 Northfield Rd, Charlottesville, VA 22901, for sale.',
 }
 
 export const viewport: Viewport = {

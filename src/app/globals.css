@@ -369,3 +369,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* Quiet admin entry in the header: present, but secondary to the visitor links. */
+.site-header .admin-link { color: var(--muted); }
+.site-header .admin-link:hover { color: var(--ink); }
