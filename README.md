@@ -55,6 +55,19 @@ openssl rand -base64 48
 
 Run the `openssl` command twice: once for `SESSION_SECRET`, once for `DATA_ENCRYPTION_KEY`. Keep `DATA_ENCRYPTION_KEY` safe: if it's lost or changed, saved folder/photo passwords can't be read and you'd set them again.
 
+### Contact form email (Resend)
+
+"Contact seller" opens a message form. Messages are emailed to the contact email in **Admin → Property details**,
+with the visitor copied (CC) and set as the reply-to address, through [Resend](https://resend.com).
+
+1. Create a Resend account → **Domains → Add domain** → `atqhunter.com`.
+2. Add the DNS records Resend shows (TXT/MX) wherever `atqhunter.com`'s DNS is managed (Hostinger), then **Verify**.
+3. **API Keys → Create API key** with *Sending access* only.
+4. Set `RESEND_API_KEY` and `CONTACT_FROM` (e.g. `2507 Northfield Rd <contact@atqhunter.com>`) in Vercel.
+
+Without a key, local development prints messages to the terminal; production shows an error asking visitors to email directly.
+The form has a hidden bot trap, a minimum fill time and a per-visitor hourly limit.
+
 ### 3. Vercel
 
 1. Import the GitHub repo in Vercel (framework: Next.js, defaults are fine).

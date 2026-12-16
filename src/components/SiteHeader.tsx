@@ -1,7 +1,9 @@
 import Link from 'next/link'
+import type { ContactTarget } from '@/lib/contact'
+import { ContactLink } from './ContactLink'
 import { CopyLinkButton } from './CopyLinkButton'
 
-export function SiteHeader({ street, contact = '/#contact' }: { street: string; contact?: string }) {
+export function SiteHeader({ street, contact }: { street: string; contact?: ContactTarget }) {
   return (
     <header className="site-header">
       <div className="wrap">
@@ -16,9 +18,15 @@ export function SiteHeader({ street, contact = '/#contact' }: { street: string; 
           <Link href="/admin" className="admin-link" prefetch={false}>
             Admin
           </Link>
-          <a href={contact} className="btn">
-            Contact seller
-          </a>
+          {contact ? (
+            <ContactLink target={contact} className="btn">
+              Contact seller
+            </ContactLink>
+          ) : (
+            <Link href="/#contact" className="btn">
+              Contact seller
+            </Link>
+          )}
         </nav>
       </div>
     </header>

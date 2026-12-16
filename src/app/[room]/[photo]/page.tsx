@@ -1,8 +1,9 @@
 import { notFound, redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { folderOpen, toPublicPhotos } from '@/lib/access'
-import { contactHref } from '@/lib/contact'
+import { contactTarget } from '@/lib/contact'
 import { getGallery } from '@/lib/gallery'
+import { allFolders, LOOSE_ID } from '@/lib/types'
 import { getUnlocks, isAdmin } from '@/lib/session'
 import { Viewer } from '@/components/Viewer'
 
@@ -17,7 +18,7 @@ export default function PhotoPage({ params }: PageProps<'/[room]/[photo]'>) {
 async function PhotoView({ params }: { params: PageProps<'/[room]/[photo]'>['params'] }) {
   const { room, photo } = await params
   const [g, u, admin] = await Promise.all([getGallery(), getUnlocks(), isAdmin()])
-  const folder = g.folders.find((f) => f.slug === room)
+  const folder = allFolders(g).find((f) => f.slug === room)
   if (!folder) notFound()
   if (!folderOpen(folder, u, admin)) redirect(`/${folder.slug}`)
 
@@ -31,9 +32,10 @@ async function PhotoView({ params }: { params: PageProps<'/[room]/[photo]'>['par
       <Viewer
         roomSlug={folder.slug}
         roomName={folder.name}
+        closeHref={folder.id === LOOSE_ID ? '/#photos' : undefined}
         photos={photos}
         index={n - 1}
-        contactHref={contactHref(g.property, `Password for a photo in ${folder.name}`)}
+        contact={contactTarget(g.property, folder.id === LOOSE_ID ? 'A private photo' : `A photo in ${folder.name}`)}
       />
     </>
   )

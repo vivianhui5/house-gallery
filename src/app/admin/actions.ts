@@ -8,14 +8,21 @@ import { encryptSecret } from '@/lib/crypto'
 import { checkCredentials, endSession, requireAdmin, startSession } from '@/lib/session'
 import { slugify } from '@/lib/slug'
 import { deleteKeys, uploadUrl } from '@/lib/storage'
-import type { Folder, Gallery, Photo, Property } from '@/lib/types'
+import { allFolders, LOOSE_ID, type Folder, type Gallery, type Photo, type Property } from '@/lib/types'
 
 const id = () => randomBytes(6).toString('hex')
 
+/** Any photo holder, including the main-page photos. */
 function findFolder(g: Gallery, folderId: string) {
-  const f = g.folders.find((x) => x.id === folderId)
+  const f = allFolders(g).find((x) => x.id === folderId)
   if (!f) throw new Error('Folder not found')
   return f
+}
+
+/** A real room: the main-page photos can't be renamed, deleted or password-protected as a whole. */
+function findRoom(g: Gallery, folderId: string) {
+  if (folderId === LOOSE_ID) throw new Error('Main page photos can’t be changed that way.')
+  return findFolder(g, folderId)
 }
 
 function photoKeys(p: Photo) {
@@ -106,7 +113,7 @@ export async function renameFolder(folderId: string, name: string) {
   const clean = name.trim().slice(0, 80)
   if (!clean) return
   await mutateGallery((g) => {
-    const f = findFolder(g, folderId)
+    const f = findRoom(g, folderId)
     f.name = clean
     f.slug = slugify(clean, g.folders.filter((x) => x.id !== folderId).map((x) => x.slug))
   })
@@ -116,7 +123,7 @@ export async function renameFolder(folderId: string, name: string) {
 export async function deleteFolder(folderId: string) {
   await requireAdmin()
   const keys = await mutateGallery((g) => {
-    const f = findFolder(g, folderId)
+    const f = findRoom(g, folderId)
     g.folders = g.folders.filter((x) => x.id !== folderId)
     if (g.property.cover?.folderId === folderId) g.property.cover = null
     return f.photos.flatMap(photoKeys)
@@ -161,6 +168,7 @@ export async function createUploadTarget(
   await requireAdmin()
   const ext = EXT[file.type]
   if (!ext) throw new Error('Unsupported file type')
+  if (!/^[a-z0-9]{1,40}$/.test(folderId)) throw new Error('Folder not found')
   const photoId = id()
   const prefix = `photos/${folderId}/${photoId}`
   const originalKey = `${prefix}/original.${ext}`
@@ -256,7 +264,7 @@ export async function setFolderPassword(folderId: string, password: string | nul
   await requireAdmin()
   const clean = cleanPassword(password)
   await mutateGallery((g) => {
-    const f = findFolder(g, folderId)
+    const f = findRoom(g, folderId)
     f.passwordEnc = clean ? encryptSecret(clean) : null
     f.passwordVersion = id() // everyone who unlocked before must enter the new password
   })

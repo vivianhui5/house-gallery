@@ -1,6 +1,6 @@
 import 'server-only'
 import type { Unlocks } from './session'
-import type { Folder, Gallery, Photo, PublicPhoto } from './types'
+import { allFolders, type Folder, type Gallery, type Photo, type PublicPhoto } from './types'
 
 export function folderOpen(folder: Folder, u: Unlocks, admin = false) {
   return admin || !folder.passwordEnc || u.f[folder.id] === folder.passwordVersion
@@ -17,7 +17,7 @@ export function isPublicPhoto(folder: Folder, photo: Photo) {
 }
 
 export function findPhoto(g: Gallery, photoId: string) {
-  for (const folder of g.folders) {
+  for (const folder of allFolders(g)) {
     const photo = folder.photos.find((p) => p.id === photoId)
     if (photo) return { folder, photo }
   }
@@ -48,11 +48,11 @@ export function publicFolderCover(folder: Folder) {
 export function homeCover(g: Gallery): Photo | undefined {
   const c = g.property.cover
   if (c) {
-    const folder = g.folders.find((f) => f.id === c.folderId)
+    const folder = allFolders(g).find((f) => f.id === c.folderId)
     const photo = folder?.photos.find((p) => p.id === c.photoId)
     if (folder && photo && isPublicPhoto(folder, photo)) return photo
   }
-  for (const f of g.folders) {
+  for (const f of allFolders(g)) {
     const p = publicFolderCover(f)
     if (p) return p
   }

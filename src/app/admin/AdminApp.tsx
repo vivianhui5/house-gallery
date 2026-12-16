@@ -7,6 +7,7 @@ import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripIcon, LockIcon } from '@/components/icons'
+import { LOOSE_ID } from '@/lib/types'
 import { createFolder, logout, reorderFolders } from './actions'
 import { useDndSensors } from './dnd'
 import { FolderPanel } from './FolderPanel'
@@ -28,7 +29,7 @@ export function AdminApp({ initial }: { initial: AdminGallery }) {
     setG(initial)
   }
 
-  const folder = g.folders.find((f) => f.id === selected)
+  const folder = selected === LOOSE_ID ? g.loose : g.folders.find((f) => f.id === selected)
   const refresh = () => router.refresh()
 
   function onDragEnd(e: DragEndEvent) {
@@ -75,13 +76,24 @@ export function AdminApp({ initial }: { initial: AdminGallery }) {
                 Property details <span aria-hidden="true">→</span>
               </button>
             </li>
+            <li>
+              <button
+                type="button"
+                className="pick"
+                aria-current={selected === LOOSE_ID ? 'true' : undefined}
+                onClick={() => setSelected(LOOSE_ID)}
+              >
+                Main page photos
+                <span style={{ marginLeft: 'auto', fontSize: 13, paddingRight: 4 }}>{g.loose.photos.length}</span>
+              </button>
+            </li>
           </ul>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
             <span className="eyebrow">Folders</span>
             {g.folders.length > 1 && <span className="muted" style={{ fontSize: 12 }}>Drag to reorder</span>}
           </div>
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <DndContext id="folders" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={g.folders.map((f) => f.id)} strategy={verticalListSortingStrategy}>
               <ul className="admin-list">
                 {g.folders.map((f) => (
@@ -125,7 +137,11 @@ export function AdminApp({ initial }: { initial: AdminGallery }) {
             <FolderPanel
               key={folder.id}
               folder={folder}
-              onChange={(f) => setG((cur) => ({ ...cur, folders: cur.folders.map((x) => (x.id === f.id ? f : x)) }))}
+              onChange={(f) =>
+                setG((cur) =>
+                  f.id === LOOSE_ID ? { ...cur, loose: f } : { ...cur, folders: cur.folders.map((x) => (x.id === f.id ? f : x)) },
+                )
+              }
               onDeleted={() => {
                 setG((cur) => ({ ...cur, folders: cur.folders.filter((x) => x.id !== folder.id) }))
                 setSelected('property')
@@ -134,7 +150,7 @@ export function AdminApp({ initial }: { initial: AdminGallery }) {
               refresh={refresh}
             />
           ) : (
-            <PropertyPanel property={g.property} folders={g.folders} refresh={refresh} />
+            <PropertyPanel property={g.property} folders={[g.loose, ...g.folders]} refresh={refresh} />
           )}
         </main>
       </div>

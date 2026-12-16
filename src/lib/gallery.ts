@@ -1,7 +1,7 @@
 import 'server-only'
 import { cacheLife, cacheTag } from 'next/cache'
 import { readText, writeText } from './storage'
-import { emptyGallery, type Gallery } from './types'
+import { emptyGallery, newLooseFolder, type Gallery } from './types'
 
 const KEY = 'gallery.json'
 export const GALLERY_TAG = 'gallery'
@@ -12,6 +12,8 @@ function parse(text: string | null): Gallery {
   const data = JSON.parse(text) as Partial<Gallery>
   return {
     property: { ...base.property, ...data.property },
+    // Older saves have no main-page photos yet. The id, slug and lack of a password are fixed.
+    loose: { ...newLooseFolder(), photos: data.loose?.photos ?? [], coverPhotoId: data.loose?.coverPhotoId ?? null },
     folders: data.folders ?? [],
     updatedAt: data.updatedAt ?? base.updatedAt,
   }

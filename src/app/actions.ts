@@ -4,6 +4,7 @@ import { refresh } from 'next/cache'
 import { folderOpen } from '@/lib/access'
 import { matchesSecret } from '@/lib/crypto'
 import { getGallery } from '@/lib/gallery'
+import { allFolders } from '@/lib/types'
 import { getUnlocks, saveUnlocks } from '@/lib/session'
 
 export type UnlockResult = { ok: true } | { ok: false; error: string }
@@ -28,7 +29,7 @@ export async function unlockFolder(folderId: string, password: string): Promise<
 export async function unlockPhoto(photoId: string, password: string): Promise<UnlockResult> {
   const g = await getGallery()
   const u = await getUnlocks()
-  for (const folder of g.folders) {
+  for (const folder of allFolders(g)) {
     const photo = folder.photos.find((p) => p.id === photoId)
     if (!photo) continue
     if (!folderOpen(folder, u)) return { ok: false, error: 'Unlock the folder first.' }

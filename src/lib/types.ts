@@ -49,9 +49,27 @@ export type Property = {
 
 export type Gallery = {
   property: Property
+  /** Photos that aren't in any room. Shown on the main page, above the rooms. */
+  loose: Folder
   folders: Folder[]
   updatedAt: string
 }
+
+/** The built-in holder for photos outside folders. Its slug is reserved, so no room can take it. */
+export const LOOSE_ID = 'loose'
+export const LOOSE_SLUG = 'photos'
+export const newLooseFolder = (): Folder => ({
+  id: LOOSE_ID,
+  slug: LOOSE_SLUG,
+  name: 'Photos',
+  coverPhotoId: null,
+  passwordEnc: null,
+  passwordVersion: 'loose',
+  photos: [],
+})
+
+/** Every photo holder: the main-page photos first, then the rooms. */
+export const allFolders = (g: Gallery): Folder[] => [g.loose, ...g.folders]
 
 export const emptyGallery = (): Gallery => ({
   property: {
@@ -68,6 +86,7 @@ export const emptyGallery = (): Gallery => ({
     cover: null,
     coverCaption: '',
   },
+  loose: newLooseFolder(),
   folders: [],
   updatedAt: new Date(0).toISOString(),
 })

@@ -3,7 +3,9 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { mediaUrl } from '@/lib/media'
+import type { ContactTarget } from '@/lib/contact'
 import type { PublicPhoto } from '@/lib/types'
+import { ContactLink } from './ContactLink'
 import { Caption } from './Caption'
 import { LockIcon } from './icons'
 import { UnlockForm } from './UnlockForm'
@@ -12,12 +14,12 @@ export function PhotoGrid({
   photos,
   roomSlug,
   roomName,
-  contactHref,
+  contact,
 }: {
   photos: PublicPhoto[]
   roomSlug: string
   roomName: string
-  contactHref: string
+  contact: ContactTarget
 }) {
   const [unlocking, setUnlocking] = useState<PublicPhoto | null>(null)
 
@@ -81,9 +83,9 @@ export function PhotoGrid({
             <UnlockForm kind="photo" id={unlocking.id} autoFocus onUnlocked={() => setUnlocking(null)} />
             <div className="muted" style={{ fontSize: 14 }}>
               Need access?{' '}
-              <a href={contactHref} className="ul" style={{ color: 'var(--ink)' }}>
+              <ContactLink target={contact} className="ul">
                 Contact the owner
-              </a>
+              </ContactLink>
             </div>
           </div>
         </div>

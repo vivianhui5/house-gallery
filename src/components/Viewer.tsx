@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TransformComponent, TransformWrapper, type ReactZoomPanPinchContentRef } from 'react-zoom-pan-pinch'
 import { mediaUrl, pad } from '@/lib/media'
+import type { ContactTarget } from '@/lib/contact'
 import type { PublicPhoto } from '@/lib/types'
+import { ContactLink } from './ContactLink'
 import { Caption } from './Caption'
 import { Chevron } from './icons'
 import { UnlockForm } from './UnlockForm'
@@ -15,15 +17,19 @@ export function Viewer({
   roomName,
   photos,
   index,
-  contactHref,
+  contact,
+  closeHref,
 }: {
+  /** Where Close and Escape go. Defaults to the room page. */
+  closeHref?: string
   roomSlug: string
   roomName: string
   photos: PublicPhoto[]
   index: number
-  contactHref: string
+  contact: ContactTarget
 }) {
   const router = useRouter()
+  const back = closeHref ?? `/${roomSlug}`
   const photo = photos[index]
   const prev = photos[index - 1]
   const next = photos[index + 1]
@@ -59,14 +65,14 @@ export function Viewer({
       if ((e.target as HTMLElement).closest('input, textarea')) return
       if (e.key === 'ArrowLeft') go(prev)
       else if (e.key === 'ArrowRight') go(next)
-      else if (e.key === 'Escape') router.push(`/${roomSlug}`, { scroll: false })
+      else if (e.key === 'Escape') router.push(back, { scroll: false })
       else if (e.key === '+' || e.key === '=') zoomRef.current?.zoomIn(0.5)
       else if (e.key === '-') zoomRef.current?.zoomOut(0.5)
       else if (e.key === '0') zoomRef.current?.resetTransform()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, prev, next, router, roomSlug])
+  }, [go, prev, next, router, back])
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow
@@ -79,7 +85,7 @@ export function Viewer({
   return (
     <div className="viewer" role="dialog" aria-modal="true" aria-label={`${roomName}, photo ${photo.n} of ${photos.length}`}>
       <div className="viewer-top">
-        <Link href={`/${roomSlug}`} className="close" scroll={false}>
+        <Link href={back} className="close" scroll={false}>
           ✕ <span>Close</span>
         </Link>
         <div className="viewer-title">
@@ -122,9 +128,9 @@ export function Viewer({
                 <UnlockForm kind="photo" id={photo.id} />
                 <div style={{ fontSize: 14, color: 'var(--muted)' }}>
                   Need access?{' '}
-                  <a href={contactHref} className="ul">
+                  <ContactLink target={contact} className="ul">
                     Contact the owner
-                  </a>
+                  </ContactLink>
                 </div>
               </div>
             </div>

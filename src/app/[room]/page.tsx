@@ -1,12 +1,13 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { folderOpen, toPublicPhotos } from '@/lib/access'
-import { contactHref } from '@/lib/contact'
+import { contactTarget } from '@/lib/contact'
+import { ContactLink } from '@/components/ContactLink'
 import { getGallery } from '@/lib/gallery'
 import { mediaUrl, pad } from '@/lib/media'
 import { getUnlocks, isAdmin } from '@/lib/session'
-import type { Folder, Gallery } from '@/lib/types'
+import { LOOSE_SLUG, type Folder, type Gallery } from '@/lib/types'
 import { LockAgainButton } from '@/components/LockAgainButton'
 import { PhotoGrid } from '@/components/PhotoGrid'
 import { SiteHeader } from '@/components/SiteHeader'
@@ -23,6 +24,7 @@ export default function RoomPage({ params }: PageProps<'/[room]'>) {
 
 async function Room({ params }: { params: PageProps<'/[room]'>['params'] }) {
   const { room } = await params
+  if (room === LOOSE_SLUG) redirect('/#photos') // main-page photos live on the home page
   const [g, u, admin] = await Promise.all([getGallery(), getUnlocks(), isAdmin()])
   const index = g.folders.findIndex((f) => f.slug === room)
   if (index < 0) notFound()
@@ -39,7 +41,7 @@ async function Room({ params }: { params: PageProps<'/[room]'>['params'] }) {
   return (
     <>
       <title>{`${folder.name} · ${g.property.street}`}</title>
-      <SiteHeader street={g.property.street} contact={contactHref(g.property)} />
+      <SiteHeader street={g.property.street} contact={contactTarget(g.property)} />
       <div className="wrap room-layout">
         <nav className="room-index" aria-label="Rooms">
           {g.folders.map((f, i) => (
@@ -73,7 +75,7 @@ async function Room({ params }: { params: PageProps<'/[room]'>['params'] }) {
             ) : (
               firstOpen && (
                 <Link href={`/${folder.slug}/${firstOpen.n}`} className="ul" style={{ fontSize: 14, fontWeight: 500 }}>
-                  View full screen →
+                  View photos full screen →
                 </Link>
               )
             )}
@@ -86,7 +88,7 @@ async function Room({ params }: { params: PageProps<'/[room]'>['params'] }) {
               photos={photos}
               roomSlug={folder.slug}
               roomName={folder.name}
-              contactHref={contactHref(g.property, `Password for ${folder.name} photos`)}
+              contact={contactTarget(g.property, `A photo in ${folder.name}`)}
             />
           )}
 
@@ -115,7 +117,7 @@ function LockedFolder({ g, folder }: { g: Gallery; folder: Folder }) {
   return (
     <>
       <title>{`Private folder · ${g.property.street}`}</title>
-      <SiteHeader street={g.property.street} contact={contactHref(g.property)} />
+      <SiteHeader street={g.property.street} contact={contactTarget(g.property)} />
       <div className="lock-stage">
         <div className="backdrop" aria-hidden="true">
           {(previews.length ? previews : Array.from({ length: 6 }, () => null)).map((p, i) => (
@@ -138,9 +140,9 @@ function LockedFolder({ g, folder }: { g: Gallery; folder: Folder }) {
             <UnlockForm kind="folder" id={folder.id} autoFocus />
             <div className="foot">
               <span className="muted">Don’t have the password?</span>
-              <a href={contactHref(g.property, `Password for ${folder.name} photos`)} className="ul">
+              <ContactLink target={contactTarget(g.property, `${folder.name} photos`)} className="ul">
                 Contact the owner
-              </a>
+              </ContactLink>
             </div>
           </div>
         </div>

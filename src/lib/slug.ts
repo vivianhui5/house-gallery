@@ -1,4 +1,4 @@
-const RESERVED = new Set(['admin', 'api', '_next', 'favicon.ico', 'robots.txt'])
+const RESERVED = new Set(['admin', 'api', 'media', 'photos', '_next', 'favicon.ico', 'robots.txt'])
 
 export function slugify(name: string, taken: string[]) {
   let base = name

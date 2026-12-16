@@ -6,6 +6,7 @@ import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from '@d
 import { CSS } from '@dnd-kit/utilities'
 import { GripIcon, LockIcon } from '@/components/icons'
 import { mediaUrl } from '@/lib/media'
+import { LOOSE_ID } from '@/lib/types'
 import {
   deleteFolder,
   deletePhoto,
@@ -33,8 +34,20 @@ const message = (e: unknown) => (e instanceof Error && e.message ? e.message : '
 export function FolderPanel({ folder, onChange, onDeleted, refresh }: Props) {
   return (
     <>
-      <NameRow folder={folder} onDeleted={onDeleted} refresh={refresh} />
-      <AccessSection folder={folder} refresh={refresh} />
+      {folder.id === LOOSE_ID ? (
+        <div style={{ paddingBottom: 24, borderBottom: '1px solid var(--line)' }}>
+          <h1 style={{ fontSize: 26, fontWeight: 500, letterSpacing: '-0.02em', margin: 0 }}>Main page photos</h1>
+          <p className="muted" style={{ fontSize: 14, margin: '8px 0 0', maxWidth: 560 }}>
+            Photos that aren’t in any room. They show on the main page, above the rooms. Anyone can see them unless you
+            give a photo its own password.
+          </p>
+        </div>
+      ) : (
+        <>
+          <NameRow folder={folder} onDeleted={onDeleted} refresh={refresh} />
+          <AccessSection folder={folder} refresh={refresh} />
+        </>
+      )}
       <UploadSection folder={folder} onChange={onChange} />
       <PhotosSection folder={folder} onChange={onChange} refresh={refresh} />
     </>
@@ -269,7 +282,7 @@ function UploadSection({ folder, onChange }: { folder: AdminFolder; onChange: (f
         }}
       >
         <div>
-          <div style={{ fontSize: 16, fontWeight: 500 }}>Add photos to {folder.name}</div>
+          <div style={{ fontSize: 16, fontWeight: 500 }}>Add photos to {folder.id === LOOSE_ID ? 'the main page' : folder.name}</div>
           <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
             Drop files here. Originals are stored at full quality on Cloudflare.
           </div>
@@ -352,7 +365,7 @@ function PhotosSection({ folder, onChange, refresh }: { folder: AdminFolder; onC
       {folder.photos.length === 0 ? (
         <p className="empty">No photos yet.</p>
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <DndContext id={`photos-${folder.id}`} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={folder.photos.map((p) => p.id)} strategy={rectSortingStrategy}>
             <div className="admin-photos">
               {folder.photos.map((p) => (
@@ -394,7 +407,8 @@ function PhotoCard({
   const [pending, start] = useTransition()
 
   const folderLocked = folder.password !== null
-  const isCover = folder.coverPhotoId === photo.id || (!folder.coverPhotoId && folder.photos[0]?.id === photo.id)
+  const loose = folder.id === LOOSE_ID
+  const isCover = !loose && (folder.coverPhotoId === photo.id || (!folder.coverPhotoId && folder.photos[0]?.id === photo.id))
   const run = (fn: () => Promise<void>, ok?: string) =>
     start(async () => {
       try {
@@ -488,7 +502,7 @@ function PhotoCard({
       )}
 
       <div className="row">
-        {!isCover && (
+        {!isCover && !loose && (
           <button type="button" className="link-btn" disabled={pending} onClick={() => run(() => setFolderCover(folder.id, photo.id), 'Folder cover set')}>
             Make folder cover
           </button>
