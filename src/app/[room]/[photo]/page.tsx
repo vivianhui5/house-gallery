@@ -32,7 +32,7 @@ async function PhotoView({ params }: { params: PageProps<'/[room]/[photo]'>['par
       <Viewer
         roomSlug={folder.slug}
         roomName={folder.name}
-        closeHref={folder.id === LOOSE_ID ? '/#photos' : undefined}
+        closeHref={folder.id === LOOSE_ID ? '/#gallery' : undefined}
         photos={photos}
         index={n - 1}
         contact={contactTarget(g.property, folder.id === LOOSE_ID ? 'A private photo' : `A photo in ${folder.name}`)}

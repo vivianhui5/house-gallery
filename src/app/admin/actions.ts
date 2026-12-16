@@ -279,14 +279,18 @@ export async function movePhoto(fromId: string, photoId: string, toId: string) {
   await done()
 }
 
-/** The main admin grid mixes folders and main-page photos; each keeps its own order. */
-export async function reorderHome(folderIds: string[], photoIds: string[]) {
+/**
+ * The home page shows rooms and main-page photos in one grid, in this order.
+ * Rooms and photos are also sorted to match, so room lists and the photo viewer agree with it.
+ */
+export async function reorderHome(ids: string[]) {
   await requireAdmin()
   await mutateGallery((g) => {
-    const fo = new Map(folderIds.map((x, i) => [x, i]))
-    g.folders.sort((a, b) => (fo.get(a.id) ?? 1e9) - (fo.get(b.id) ?? 1e9))
-    const po = new Map(photoIds.map((x, i) => [x, i]))
-    g.loose.photos.sort((a, b) => (po.get(a.id) ?? 1e9) - (po.get(b.id) ?? 1e9))
+    const known = new Set([...g.folders.map((f) => f.id), ...g.loose.photos.map((p) => p.id)])
+    g.homeOrder = [...new Set(ids.filter((x) => typeof x === 'string' && known.has(x)))]
+    const pos = new Map(g.homeOrder.map((x, i) => [x, i]))
+    g.folders.sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9))
+    g.loose.photos.sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9))
   })
   await done()
 }

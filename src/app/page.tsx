@@ -4,10 +4,10 @@ import { folderOpen, homeCover, toPublicPhotos } from '@/lib/access'
 import { contactTarget } from '@/lib/contact'
 import { ContactLink } from '@/components/ContactLink'
 import { getGallery } from '@/lib/gallery'
-import { mediaUrl, pad } from '@/lib/media'
+import { mediaUrl } from '@/lib/media'
 import { getUnlocks, isAdmin } from '@/lib/session'
-import type { Folder } from '@/lib/types'
-import { PhotoGrid } from '@/components/PhotoGrid'
+import { homeItems, type Folder } from '@/lib/types'
+import { PhotoGrid, type GridSlot } from '@/components/PhotoGrid'
 import { SiteHeader } from '@/components/SiteHeader'
 import { LockIcon } from '@/components/icons'
 
@@ -23,10 +23,11 @@ async function Home() {
   const [g, u, admin] = await Promise.all([getGallery(), getUnlocks(), isAdmin()])
   const p = g.property
   const cover = homeCover(g)
-  const photoCount = g.folders.reduce((n, f) => n + f.photos.length, 0)
-  const privateCount = g.folders.filter((f) => f.passwordEnc).length
   const loose = toPublicPhotos(g.loose, u, admin)
-  const looseLocked = loose.filter((x) => x.locked).length
+  // Rooms and main-page photos share one grid, in the order dragged in the admin.
+  const items = homeItems(g)
+  const photoCount = g.loose.photos.length + g.folders.reduce((n, f) => n + f.photos.length, 0)
+  const privateCount = g.folders.filter((f) => f.passwordEnc).length + loose.filter((x) => x.locked).length
 
   // Google Maps search links open the Maps app on phones and the website elsewhere.
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -107,54 +108,48 @@ async function Home() {
           </div>
         </section>
 
-        {loose.length > 0 && (
-          <section className="rooms" id="photos" aria-labelledby="photos-title">
-            <div className="section-head">
-              <h2 id="photos-title" className="eyebrow">
-                Photos
-              </h2>
-              <span className="muted num" style={{ fontSize: 13 }}>
-                {loose.length} {loose.length === 1 ? 'photo' : 'photos'}
-                {looseLocked > 0 && ` · ${looseLocked} private`}
-              </span>
-            </div>
+        <section className="rooms" id="gallery" aria-labelledby="gallery-title">
+          <div className="section-head">
+            <h2 id="gallery-title" className="eyebrow">
+              Gallery
+            </h2>
+            <span className="muted num" style={{ fontSize: 13 }}>
+              {[
+                g.folders.length > 0 && `${g.folders.length} ${g.folders.length === 1 ? 'room' : 'rooms'}`,
+                `${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}`,
+                privateCount > 0 && `${privateCount} private`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          </div>
+          {items.length === 0 ? (
+            <p className="empty">Photos are on their way.</p>
+          ) : (
             <PhotoGrid
               photos={loose}
               roomSlug={g.loose.slug}
               roomName="Photos"
               contact={contactTarget(p, 'A private photo')}
+              slots={items.map(
+                (item): GridSlot =>
+                  item.type === 'photo'
+                    ? { type: 'photo', id: item.id }
+                    : {
+                        type: 'other',
+                        id: item.id,
+                        node: <RoomCard folder={item.folder} open={folderOpen(item.folder, u, admin)} />,
+                      },
+              )}
             />
-          </section>
-        )}
-
-        {(g.folders.length > 0 || loose.length === 0) && (
-          <section className="rooms" id="rooms" aria-labelledby="rooms-title">
-            <div className="section-head">
-              <h2 id="rooms-title" className="eyebrow">
-                Rooms
-              </h2>
-              <span className="muted num" style={{ fontSize: 13 }}>
-                {pad(g.folders.length)} folders · {photoCount} photos
-                {privateCount > 0 && ` · ${privateCount} private`}
-              </span>
-            </div>
-            {g.folders.length === 0 ? (
-              <p className="empty">Photos are on their way.</p>
-            ) : (
-              <div className="rooms-grid">
-                {g.folders.map((f, i) => (
-                  <RoomCard key={f.id} folder={f} n={i + 1} open={folderOpen(f, u, admin)} />
-                ))}
-              </div>
-            )}
-          </section>
-        )}
+          )}
+        </section>
       </main>
     </>
   )
 }
 
-function RoomCard({ folder, n, open }: { folder: Folder; n: number; open: boolean }) {
+function RoomCard({ folder, open }: { folder: Folder; open: boolean }) {
   const chosen = folder.photos.find((p) => p.id === folder.coverPhotoId) ?? folder.photos[0]
   const visible = open
     ? (folder.photos.find((p) => p.id === folder.coverPhotoId && !p.passwordEnc) ??
@@ -163,7 +158,7 @@ function RoomCard({ folder, n, open }: { folder: Folder; n: number; open: boolea
   const locked = Boolean(folder.passwordEnc) && !open
 
   return (
-    <Link href={`/${folder.slug}`} className="room-card">
+    <Link href={`/${folder.slug}`} className="room-card" aria-label={`${folder.name}, room`}>
       <div className={`photo-box${locked ? ' blurred' : ''}`}>
         {locked ? (
           <>
@@ -178,19 +173,14 @@ function RoomCard({ folder, n, open }: { folder: Folder; n: number; open: boolea
         )}
       </div>
       <div className="meta">
-        <span>
-          <span className="n num">{pad(n)}</span>
-          {folder.name}
+        <span className="room-name">{folder.name}</span>
+        <span className="muted num" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>
+          {folder.passwordEnc
+            ? open
+              ? 'Unlocked'
+              : 'Private'
+            : `${folder.photos.length} ${folder.photos.length === 1 ? 'photo' : 'photos'} →`}
         </span>
-        {folder.passwordEnc ? (
-          <span className="eyebrow" style={{ fontSize: 11 }}>
-            {open ? 'Unlocked' : 'Private'}
-          </span>
-        ) : (
-          <span className="muted num" style={{ fontSize: 13 }}>
-            {folder.photos.length}
-          </span>
-        )}
       </div>
     </Link>
   )

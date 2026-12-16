@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { mediaUrl } from '@/lib/media'
 import type { ContactTarget } from '@/lib/contact'
 import type { PublicPhoto } from '@/lib/types'
@@ -10,16 +10,22 @@ import { Caption } from './Caption'
 import { LockIcon } from './icons'
 import { UnlockForm } from './UnlockForm'
 
+/** Something other than a photo placed in the grid, such as a room card on the home page. */
+export type GridSlot = { type: 'photo'; id: string } | { type: 'other'; id: string; node: ReactNode }
+
 export function PhotoGrid({
   photos,
   roomSlug,
   roomName,
   contact,
+  slots,
 }: {
   photos: PublicPhoto[]
   roomSlug: string
   roomName: string
   contact: ContactTarget
+  /** Mixed order of photos and other cards. Without it, just the photos in order. */
+  slots?: GridSlot[]
 }) {
   const [unlocking, setUnlocking] = useState<PublicPhoto | null>(null)
 
@@ -33,8 +39,11 @@ export function PhotoGrid({
   return (
     <>
       <div className="photo-grid">
-        {photos.map((p) =>
-          p.locked ? (
+        {(slots ?? photos.map((p): GridSlot => ({ type: 'photo', id: p.id }))).map((slot) => {
+          if (slot.type === 'other') return <Fragment key={slot.id}>{slot.node}</Fragment>
+          const p = photos.find((x) => x.id === slot.id)
+          if (!p) return null
+          return p.locked ? (
             <figure key={p.id}>
               <button
                 type="button"
@@ -62,8 +71,8 @@ export function PhotoGrid({
               </Link>
               <Caption text={p.caption} />
             </figure>
-          ),
-        )}
+          )
+        })}
       </div>
 
       {unlocking && (

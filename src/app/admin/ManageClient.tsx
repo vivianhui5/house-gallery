@@ -52,12 +52,14 @@ export function ManageClient({ data, brand }: { data: AdminGallery; brand: strin
     const q = search.trim().toLowerCase()
     const matchPhoto = (p: AdminPhoto) => !q || p.caption.toLowerCase().includes(q) || p.fileName.toLowerCase().includes(q) || p.id.includes(q)
     if (current) return current.photos.filter(matchPhoto).map((p) => ({ type: 'post', id: p.id, photo: p }))
+    // Galleries and main-page photos share one order, the same one the home page shows.
+    const pos = new Map(data.homeOrder.map((id, i) => [id, i]))
     return [
       ...data.folders
         .filter((f) => !q || f.name.toLowerCase().includes(q) || f.id.includes(q))
         .map((f): GridItem => ({ type: 'gallery', id: f.id, folder: f })),
       ...data.loose.photos.filter(matchPhoto).map((p): GridItem => ({ type: 'post', id: p.id, photo: p })),
-    ]
+    ].sort((a, b) => (pos.get(a.id) ?? 1e9) - (pos.get(b.id) ?? 1e9))
   }, [data, current, search])
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
@@ -92,10 +94,7 @@ export function ManageClient({ data, brand }: { data: AdminGallery; brand: strin
         next.map((i) => i.id),
       )
     } else {
-      await reorderHome(
-        next.filter((i) => i.type === 'gallery').map((i) => i.id),
-        next.filter((i) => i.type === 'post').map((i) => i.id),
-      )
+      await reorderHome(next.map((i) => i.id))
     }
     refresh()
   }
@@ -170,7 +169,7 @@ export function ManageClient({ data, brand }: { data: AdminGallery; brand: strin
         )}
         {!current && !search && data.loose.photos.length > 0 && (
           <p className="admin-form-help-text" style={{ marginTop: '1.5rem' }}>
-            Photos here (not in a gallery) show on the main page, above the galleries. Drag cards to change the order.
+            The home page shows these galleries and photos in this same order. Drag cards to change it.
           </p>
         )}
       </div>

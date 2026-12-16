@@ -11,8 +11,8 @@ export function SiteHeader({ street, contact }: { street: string; contact?: Cont
           {street || 'Home'}
         </Link>
         <nav aria-label="Site">
-          <Link href="/#rooms" className="hide-sm">
-            Rooms
+          <Link href="/#gallery" className="hide-sm">
+            Gallery
           </Link>
           <CopyLinkButton className="link-btn hide-sm" />
           <Link href="/admin" className="admin-link" prefetch={false}>

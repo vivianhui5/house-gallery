@@ -120,6 +120,9 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .room-card:hover img { opacity: 0.92; }
 .room-card .meta { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; }
 .room-card .meta .n { color: var(--muted); margin-right: 10px; }
+/* Room cards share the home page grid with photos: same shape, with a stacked edge to read as a set. */
+.photo-grid .room-card .photo-box { aspect-ratio: 3 / 2; box-shadow: 6px -6px 0 -1px #fff, 6px -6px 0 0 var(--line-strong); margin: 6px 6px 0 0; }
+.room-card .room-name { font-weight: 500; }
 
 /* blurred preview behind a lock */
 .blurred img { filter: blur(18px); transform: scale(1.2); }

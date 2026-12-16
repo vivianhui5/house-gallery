@@ -15,6 +15,7 @@ function parse(text: string | null): Gallery {
     // Older saves have no main-page photos yet. The id, slug and lack of a password are fixed.
     loose: { ...newLooseFolder(), photos: data.loose?.photos ?? [], coverPhotoId: data.loose?.coverPhotoId ?? null },
     folders: data.folders ?? [],
+    homeOrder: Array.isArray(data.homeOrder) ? data.homeOrder.filter((x) => typeof x === 'string') : [],
     updatedAt: data.updatedAt ?? base.updatedAt,
   }
 }

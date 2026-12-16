@@ -52,6 +52,8 @@ export type Gallery = {
   /** Photos that aren't in any room. Shown on the main page, above the rooms. */
   loose: Folder
   folders: Folder[]
+  /** Order of the home page grid: ids of rooms and main-page photos, mixed, as dragged in the admin. */
+  homeOrder: string[]
   updatedAt: string
 }
 
@@ -67,6 +69,24 @@ export const newLooseFolder = (): Folder => ({
   passwordVersion: 'loose',
   photos: [],
 })
+
+export type HomeItem = { type: 'folder'; id: string; folder: Folder } | { type: 'photo'; id: string; photo: Photo }
+
+/**
+ * Rooms and main-page photos in one list, in the order set in the admin.
+ * Anything not placed yet (a new room or upload) goes at the end, rooms before photos.
+ */
+export function homeItems(g: Pick<Gallery, 'folders' | 'loose' | 'homeOrder'>): HomeItem[] {
+  const pos = new Map(g.homeOrder.map((id, i) => [id, i]))
+  const items: HomeItem[] = [
+    ...g.folders.map((folder) => ({ type: 'folder' as const, id: folder.id, folder })),
+    ...g.loose.photos.map((photo) => ({ type: 'photo' as const, id: photo.id, photo })),
+  ]
+  return items
+    .map((item, i) => ({ item, key: pos.get(item.id) ?? g.homeOrder.length + i }))
+    .sort((a, b) => a.key - b.key)
+    .map((x) => x.item)
+}
 
 /** Every photo holder: the main-page photos first, then the rooms. */
 export const allFolders = (g: Gallery): Folder[] => [g.loose, ...g.folders]
@@ -88,6 +108,7 @@ export const emptyGallery = (): Gallery => ({
   },
   loose: newLooseFolder(),
   folders: [],
+  homeOrder: [],
   updatedAt: new Date(0).toISOString(),
 })
 

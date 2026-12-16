@@ -24,7 +24,7 @@ export default function RoomPage({ params }: PageProps<'/[room]'>) {
 
 async function Room({ params }: { params: PageProps<'/[room]'>['params'] }) {
   const { room } = await params
-  if (room === LOOSE_SLUG) redirect('/#photos') // main-page photos live on the home page
+  if (room === LOOSE_SLUG) redirect('/#gallery') // main-page photos live on the home page
   const [g, u, admin] = await Promise.all([getGallery(), getUnlocks(), isAdmin()])
   const index = g.folders.findIndex((f) => f.slug === room)
   if (index < 0) notFound()
