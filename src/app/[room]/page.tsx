@@ -39,7 +39,7 @@ async function Room({ params }: { params: PageProps<'/[room]'>['params'] }) {
   return (
     <>
       <title>{`${folder.name} · ${g.property.street}`}</title>
-      <SiteHeader street={g.property.street} />
+      <SiteHeader street={g.property.street} contact={contactHref(g.property)} />
       <div className="wrap room-layout">
         <nav className="room-index" aria-label="Rooms">
           {g.folders.map((f, i) => (
@@ -115,7 +115,7 @@ function LockedFolder({ g, folder }: { g: Gallery; folder: Folder }) {
   return (
     <>
       <title>{`Private folder · ${g.property.street}`}</title>
-      <SiteHeader street={g.property.street} />
+      <SiteHeader street={g.property.street} contact={contactHref(g.property)} />
       <div className="lock-stage">
         <div className="backdrop" aria-hidden="true">
           {(previews.length ? previews : Array.from({ length: 6 }, () => null)).map((p, i) => (

@@ -63,7 +63,7 @@ export const emptyGallery = (): Gallery => ({
     sqft: '',
     description: '',
     contactName: '',
-    contactEmail: '',
+    contactEmail: 'huikh2r@gmail.com',
     contactPhone: '',
     cover: null,
     coverCaption: '',

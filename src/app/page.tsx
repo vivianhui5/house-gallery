@@ -33,7 +33,7 @@ async function Home() {
 
   return (
     <>
-      <SiteHeader street={p.street} />
+      <SiteHeader street={p.street} contact={contactHref(p)} />
       <main className="wrap">
         {cover && (
           <figure className="cover">
