@@ -1,15 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { mediaUrl } from '@/lib/media'
 import type { CoverSlide } from '@/lib/access'
 
-/** Home page cover: arrows step through the gallery's photos in order. */
+/** Home page cover: arrows (shown on hover) or a swipe step through the gallery's photos in order. */
 export function CoverCarousel({ slides, street }: { slides: CoverSlide[]; street: string }) {
   const [index, setIndex] = useState(0)
   const count = slides.length
   const step = useCallback((by: number) => setIndex((i) => (((i + by) % count) + count) % count), [count])
+  const touch = useRef<{ x: number; y: number } | null>(null)
 
   if (count === 0) return null
   const s = slides[index]
@@ -25,7 +26,25 @@ export function CoverCarousel({ slides, street }: { slides: CoverSlide[]; street
         if (e.key === 'ArrowLeft') step(-1)
       }}
     >
-      <div className="photo-box">
+      <div
+        className="photo-box"
+        onTouchStart={(e) => {
+          const t = e.touches[0]
+          touch.current = { x: t.clientX, y: t.clientY }
+        }}
+        onTouchEnd={(e) => {
+          const start = touch.current
+          touch.current = null
+          if (!start || count < 2) return
+          const t = e.changedTouches[0]
+          const dx = t.clientX - start.x
+          // A mostly sideways swipe of 40px or more changes photo; anything else is a tap or a scroll.
+          if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(t.clientY - start.y)) {
+            e.preventDefault()
+            step(dx < 0 ? 1 : -1)
+          }
+        }}
+      >
         {slides.map((x, i) => {
           // Keep the current, previous and next photos in the page so they're ready when an arrow is clicked.
           const near = i === index || i === (index + 1) % count || i === (index - 1 + count) % count
