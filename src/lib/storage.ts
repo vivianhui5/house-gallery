@@ -8,6 +8,7 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { withBase } from './site'
 
 /**
  * Storage lives in Cloudflare R2. When the R2 variables are missing (local
@@ -121,7 +122,7 @@ export async function uploadUrl(key: string, contentType: string) {
       { expiresIn: 60 * 60 },
     )
   }
-  return `/api/local-upload?key=${encodeURIComponent(key)}`
+  return withBase(`/api/local-upload?key=${encodeURIComponent(key)}`)
 }
 
 export async function deleteKeys(keys: string[]) {

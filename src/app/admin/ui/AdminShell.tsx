@@ -3,6 +3,7 @@
 import { Check, AlertCircle, Eye, LogOut } from 'lucide-react'
 import { useCallback, useState, type ReactNode } from 'react'
 import { logout } from '../actions'
+import { withBase } from '@/lib/site'
 
 export type ToastKind = 'success' | 'error' | 'info'
 type ToastItem = { id: number; message: string; type: ToastKind }
@@ -29,7 +30,7 @@ export function AdminShell({ brand, toasts = [], children }: { brand: string; to
           </div>
           <div className="admin-nav-links" />
           <div className="admin-actions">
-            <a href="/" target="_blank" rel="noopener noreferrer" className="admin-action-link">
+            <a href={withBase('/')} target="_blank" rel="noopener noreferrer" className="admin-action-link">
               <Eye size={18} />
               <span>Public View</span>
             </a>

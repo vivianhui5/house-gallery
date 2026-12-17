@@ -4,6 +4,7 @@ import { io } from 'next/cache'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { safeEqual, verifyPassword } from './crypto'
+import { BASE_PATH } from './site'
 
 const ADMIN_COOKIE = 'hg_admin'
 const UNLOCK_COOKIE = 'hg_unlock'
@@ -54,13 +55,13 @@ export async function startSession() {
     httpOnly: true,
     secure,
     sameSite: 'lax',
-    path: '/',
+    path: BASE_PATH, // only this site's pages, not the rest of atqhunter.com
     maxAge: ADMIN_MAX_AGE,
   })
 }
 
 export async function endSession() {
-  ;(await cookies()).delete(ADMIN_COOKIE)
+  ;(await cookies()).delete({ name: ADMIN_COOKIE, path: BASE_PATH })
 }
 
 export async function isAdmin() {
@@ -92,7 +93,7 @@ export async function saveUnlocks(u: Unlocks) {
     httpOnly: true,
     secure,
     sameSite: 'lax',
-    path: '/',
+    path: BASE_PATH, // only this site's pages, not the rest of atqhunter.com
     maxAge: UNLOCK_MAX_AGE,
   })
 }

@@ -1,6 +1,6 @@
 # 2507 Northfield: house photo gallery
 
-A simple site for sharing photos of the house with buyers, at `2507northfield.atqhunter.com`.
+A simple site for sharing photos of the house with buyers, at `www.atqhunter.com/2507` (the atqhunter.com project forwards `/2507` here; see Deploy).
 
 - **Visitors:** browse rooms, open photos full screen, zoom in to the full-quality original, read captions, contact the seller.
 - **Admin (`/admin`):** sign in, edit property details, add and reorder folders, upload photos, write captions, choose covers.
@@ -34,7 +34,7 @@ opened by guessing or sharing its address.
    ```json
    [
      {
-       "AllowedOrigins": ["https://2507northfield.atqhunter.com", "http://localhost:3000"],
+       "AllowedOrigins": ["https://www.atqhunter.com", "http://localhost:3000"],
        "AllowedMethods": ["PUT", "GET"],
        "AllowedHeaders": ["content-type"],
        "MaxAgeSeconds": 3600
@@ -72,8 +72,8 @@ The form has a hidden bot trap, a minimum fill time and a per-visitor hourly lim
 
 1. Import the GitHub repo in Vercel (framework: Next.js, defaults are fine).
 2. **Settings → Environment Variables**: add every name from `.env.example` with your values.
-3. **Settings → Domains** → add `2507northfield.atqhunter.com`. Vercel shows a DNS record (usually a `CNAME` to `cname.vercel-dns.com`). Add it wherever `atqhunter.com`'s DNS is managed.
-4. Deploy, then sign in at `https://2507northfield.atqhunter.com/admin`.
+3. The site is served at `www.atqhunter.com/2507` (`basePath` in `next.config.ts`). The atqhunter.com project forwards every `/2507` request to this project's production address (`house-gallery-lake.vercel.app`), so no domain needs adding here. The old address, `2507northfield.atqhunter.com`, stays on this project only to redirect to the new one.
+4. Deploy, then sign in at `https://www.atqhunter.com/2507/admin`.
 
 ## Local development
 

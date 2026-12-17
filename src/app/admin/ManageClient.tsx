@@ -21,6 +21,7 @@ import { AdminShell, errorText, useToasts } from './ui/AdminShell'
 import { photoTitle, UnifiedGrid, type CardActions, type GridItem } from './ui/cards'
 import { CoverImageSelector, DeleteGalleryModal, NewGalleryModal, PasswordDrawer, SearchBar } from './ui/modals'
 import { PropertyEditor } from './ui/PropertyEditor'
+import { withBase } from '@/lib/site'
 
 type PasswordTarget = { kind: 'gallery'; folder: AdminFolder } | { kind: 'photo'; folderId: string; photo: AdminPhoto }
 
@@ -330,7 +331,7 @@ function GalleryTitle({ folder, onRename, onCover }: { folder: AdminFolder; onRe
       </div>
       <div className="admin-gallery-address">
         Public page:{' '}
-        <a href={`/${folder.slug}`} target="_blank" rel="noopener noreferrer">
+        <a href={withBase(`/${folder.slug}`)} target="_blank" rel="noopener noreferrer">
           /{folder.slug}
         </a>
         {folder.password !== null && ' · password protected'}
