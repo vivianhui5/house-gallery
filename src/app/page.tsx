@@ -28,8 +28,8 @@ async function Home() {
   const loose = toPublicPhotos(g.loose, u, admin)
   // Rooms and main-page photos share one grid, in the order dragged in the admin.
   const items = homeItems(g)
+  // Every photo on the site, main page and all rooms.
   const photoCount = g.loose.photos.length + g.folders.reduce((n, f) => n + f.photos.length, 0)
-  const privateCount = g.folders.filter((f) => f.passwordEnc).length + loose.filter((x) => x.locked).length
 
   // Google Maps search links open the Maps app on phones and the website elsewhere.
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -105,13 +105,7 @@ async function Home() {
               Gallery
             </h2>
             <span className="muted num" style={{ fontSize: 13 }}>
-              {[
-                g.folders.length > 0 && `${g.folders.length} ${g.folders.length === 1 ? 'room' : 'rooms'}`,
-                `${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}`,
-                privateCount > 0 && `${privateCount} private`,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
+              {photoCount} {photoCount === 1 ? 'photo' : 'photos'}
             </span>
           </div>
           {items.length === 0 ? (
