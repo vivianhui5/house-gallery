@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { folderOpen, homeCover, toPublicPhotos } from '@/lib/access'
+import { coverSlides, folderOpen, toPublicPhotos } from '@/lib/access'
 import { contactTarget } from '@/lib/contact'
 import { ContactLink } from '@/components/ContactLink'
+import { CoverCarousel } from '@/components/CoverCarousel'
 import { getGallery } from '@/lib/gallery'
 import { mediaUrl } from '@/lib/media'
 import { getUnlocks, isAdmin } from '@/lib/session'
@@ -22,7 +23,8 @@ export default function HomePage() {
 async function Home() {
   const [g, u, admin] = await Promise.all([getGallery(), getUnlocks(), isAdmin()])
   const p = g.property
-  const cover = homeCover(g)
+  // The cover cycles through every photo this visitor can see, in gallery order, rooms opened up.
+  const slides = coverSlides(g, u, admin)
   const loose = toPublicPhotos(g.loose, u, admin)
   // Rooms and main-page photos share one grid, in the order dragged in the admin.
   const items = homeItems(g)
@@ -45,18 +47,7 @@ async function Home() {
     <>
       <SiteHeader street={p.street} contact={contactTarget(p)} />
       <main className="wrap">
-        {cover && (
-          <figure className="cover">
-            <div className="photo-box">
-              <img
-                src={mediaUrl(cover.id, 'display')}
-                alt={p.coverCaption || `Front of ${p.street}`}
-                fetchPriority="high"
-              />
-            </div>
-            {p.coverCaption && <figcaption>{p.coverCaption}</figcaption>}
-          </figure>
-        )}
+        {slides.length > 0 && <CoverCarousel slides={slides} street={p.street} />}
 
         <section className="intro">
           <div className="intro-main">

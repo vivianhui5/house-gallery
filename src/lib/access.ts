@@ -1,6 +1,6 @@
 import 'server-only'
 import type { Unlocks } from './session'
-import { allFolders, type Folder, type Gallery, type Photo, type PublicPhoto } from './types'
+import { allFolders, homeItems, type Folder, type Gallery, type Photo, type PublicPhoto } from './types'
 
 export function folderOpen(folder: Folder, u: Unlocks, admin = false) {
   return admin || !folder.passwordEnc || u.f[folder.id] === folder.passwordVersion
@@ -57,4 +57,28 @@ export function homeCover(g: Gallery): Photo | undefined {
     if (p) return p
   }
   return undefined
+}
+
+export type CoverSlide = { id: string; href: string; caption: string; room: string | null; width: number; height: number }
+
+/**
+ * Photos for the home page carousel: the home grid order with each room opened up
+ * into its photos. Only photos this visitor may see.
+ */
+export function coverSlides(g: Gallery, u: Unlocks, admin = false): CoverSlide[] {
+  const slide = (folder: Folder, p: Photo, room: string | null): CoverSlide => ({
+    id: p.id,
+    href: `/${folder.slug}/${folder.photos.indexOf(p) + 1}`,
+    caption: p.caption,
+    room,
+    width: p.width,
+    height: p.height,
+  })
+  return homeItems(g).flatMap((item) =>
+    item.type === 'photo'
+      ? photoOpen(g.loose, item.photo, u, admin)
+        ? [slide(g.loose, item.photo, null)]
+        : []
+      : item.folder.photos.filter((p) => photoOpen(item.folder, p, u, admin)).map((p) => slide(item.folder, p, item.folder.name)),
+  )
 }

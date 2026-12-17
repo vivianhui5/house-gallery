@@ -1,11 +1,11 @@
 'use client'
 
-import { ArrowLeft, ExternalLink, Home, Image as ImageIcon, Loader2, Lock, Save, Trash2, Unlock } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Image as ImageIcon, Loader2, Lock, Save, Trash2, Unlock } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { mediaUrl } from '@/lib/media'
 import { LOOSE_ID } from '@/lib/types'
-import { deletePhoto, movePhoto, setFolderCover, setHomeCover, setPhotoPassword, updateCaption } from '../../actions'
+import { deletePhoto, movePhoto, setFolderCover, setPhotoPassword, updateCaption } from '../../actions'
 import type { AdminPhoto } from '../../types'
 import { AdminShell, errorText, useToasts } from '../../ui/AdminShell'
 import { photoTitle } from '../../ui/cards'
@@ -19,14 +19,12 @@ export function EditPhotoClient({
   folderId,
   publicHref,
   galleries,
-  homeCoverId,
 }: {
   brand: string
   photo: AdminPhoto | null
   folderId: string | null
   publicHref: string | null
   galleries: GalleryOption[]
-  homeCoverId: string | null
 }) {
   const router = useRouter()
   const [toasts, toast] = useToasts()
@@ -61,7 +59,6 @@ export function EditPhotoClient({
   const dirty = caption !== photo.caption || gallery !== folderId
   const locked = photo.password !== null
   const isGalleryCover = current?.coverPhotoId === photo.id
-  const isHomeCover = homeCoverId === photo.id
 
   const step = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true)
@@ -169,10 +166,10 @@ export function EditPhotoClient({
             </div>
           </div>
 
-          <div className="admin-form-section">
-            <div className="admin-form-label">Cover</div>
-            <div className="admin-inline-row">
-              {folderId !== LOOSE_ID && (
+          {folderId !== LOOSE_ID && (
+            <div className="admin-form-section">
+              <div className="admin-form-label">Gallery cover</div>
+              <div className="admin-inline-row">
                 <button
                   type="button"
                   className="admin-secondary-button admin-small-button"
@@ -182,21 +179,9 @@ export function EditPhotoClient({
                   <ImageIcon size={14} />
                   <span>{isGalleryCover ? 'This is the gallery cover' : 'Use as gallery cover'}</span>
                 </button>
-              )}
-              <button
-                type="button"
-                className="admin-secondary-button admin-small-button"
-                disabled={busy || isHomeCover || locked || Boolean(current?.locked)}
-                onClick={() => step(() => setHomeCover(folderId, photo.id), 'Main page cover updated!')}
-              >
-                <Home size={14} />
-                <span>{isHomeCover ? 'This is the main page cover' : 'Use as main page cover'}</span>
-              </button>
+              </div>
             </div>
-            {(locked || current?.locked) && !isHomeCover && (
-              <p className="admin-form-help-text">Password-protected photos can’t be the main page cover.</p>
-            )}
-          </div>
+          )}
 
           <button type="submit" disabled={saving || !dirty} className="admin-submit-button">
             {saving ? (

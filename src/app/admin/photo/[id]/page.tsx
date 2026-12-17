@@ -28,7 +28,6 @@ async function EditPhoto({ params }: { params: Promise<{ id: string }> }) {
       folderId={folder?.id ?? null}
       publicHref={folder && photo ? `/${folder.slug}/${folder.photos.indexOf(photo) + 1}` : null}
       galleries={g.folders.map((f) => ({ id: f.id, name: f.name, slug: f.slug, locked: f.password !== null, coverPhotoId: f.coverPhotoId }))}
-      homeCoverId={g.property.cover?.photoId ?? null}
     />
   )
 }
