@@ -15,12 +15,3 @@ export function Chevron({ dir }: { dir: 'left' | 'right' }) {
   )
 }
 
-export function GripIcon() {
-  return (
-    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
-      <rect x="2" y="3" width="10" height="1.5" />
-      <rect x="2" y="6.25" width="10" height="1.5" />
-      <rect x="2" y="9.5" width="10" height="1.5" />
-    </svg>
-  )
-}

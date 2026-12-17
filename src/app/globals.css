@@ -30,11 +30,6 @@ button { font: inherit; color: inherit; }
 input, select, textarea { font: inherit; color: inherit; border-radius: 0; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-.sr-only {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-}
-
 /* ---------- shared pieces ---------- */
 
 .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
@@ -48,7 +43,6 @@ input, select, textarea { font: inherit; color: inherit; border-radius: 0; }
   font-size: 14px; text-decoration: underline; text-underline-offset: 4px;
 }
 .link-btn:hover { color: #555; }
-.link-btn.danger { color: var(--danger); }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 12px;
@@ -60,8 +54,6 @@ input, select, textarea { font: inherit; color: inherit; border-radius: 0; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .btn.lg { height: 52px; font-size: 15px; }
 .btn.block { display: flex; width: 100%; justify-content: space-between; }
-.btn.outline { background: #fff; color: var(--ink); }
-.btn.outline:hover { background: #f3f3f1; }
 
 .field { display: flex; flex-direction: column; gap: 8px; }
 .field label, .label { font-size: 13px; font-weight: 500; }
@@ -133,7 +125,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
 .section-head h2 { margin: 0; }
 
 .rooms { margin: 80px 0; }
-.rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 36px 24px; }
+
 .room-card { display: flex; flex-direction: column; gap: 12px; }
 .room-card .photo-box { aspect-ratio: 4 / 3; }
 .room-card:hover img { opacity: 0.92; }
@@ -287,7 +279,7 @@ textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; resize: ver
   .intro h1 { font-size: 30px; }
   .intro { gap: 32px; }
   .rooms { margin: 56px 0; }
-  .rooms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+  
   .room-layout { gap: 32px; padding-top: 24px; }
   .room-index { max-width: none; order: 2; }
   .room-head h1 { font-size: 28px; }

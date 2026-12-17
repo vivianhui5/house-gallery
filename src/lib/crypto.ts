@@ -48,15 +48,7 @@ export function matchesSecret(guess: string, enc: string | null) {
   }
 }
 
-// ---------- one-way hash for the admin password (scrypt) ----------
-
-const N = 16384
-export function hashPassword(password: string) {
-  const salt = randomBytes(16)
-  const hash = scryptSync(password, salt, 32, { N, r: 8, p: 1 })
-  // Dots, not $, so .env files and shells don't treat parts of it as variables.
-  return `scrypt.${N}.${salt.toString('base64url')}.${hash.toString('base64url')}`
-}
+// ---------- admin password check (scrypt; the hash is made by scripts/hash-password.mjs) ----------
 
 export function verifyPassword(password: string, stored: string) {
   const [alg, n, salt, hash] = stored.trim().split('.')

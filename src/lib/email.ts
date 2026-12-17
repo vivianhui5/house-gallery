@@ -11,8 +11,6 @@ export type Email = {
   text: string
 }
 
-export const emailConfigured = () => Boolean(process.env.RESEND_API_KEY)
-
 export async function sendEmail(mail: Email): Promise<void> {
   const key = process.env.RESEND_API_KEY
   if (!key) {

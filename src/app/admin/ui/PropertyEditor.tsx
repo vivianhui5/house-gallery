@@ -17,7 +17,6 @@ const FIELDS: { key: keyof Property; label: string; wide?: boolean; area?: boole
   { key: 'contactName', label: 'Contact name' },
   { key: 'contactEmail', label: 'Contact email (messages go here)', type: 'email' },
   { key: 'contactPhone', label: 'Contact phone', type: 'tel' },
-  { key: 'coverCaption', label: 'Cover photo caption (optional)', wide: true },
 ]
 
 const read = (p: Property) => Object.fromEntries(FIELDS.map((f) => [f.key, String(p[f.key] ?? '')])) as Record<string, string>

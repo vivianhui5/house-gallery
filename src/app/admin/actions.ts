@@ -64,7 +64,7 @@ export async function logout() {
 
 const PROPERTY_FIELDS = [
   'street', 'cityStateZip', 'price', 'beds', 'baths', 'sqft', 'description',
-  'contactName', 'contactEmail', 'contactPhone', 'coverCaption',
+  'contactName', 'contactEmail', 'contactPhone',
 ] as const
 
 export async function saveProperty(values: Partial<Record<(typeof PROPERTY_FIELDS)[number], string>>) {
@@ -73,15 +73,6 @@ export async function saveProperty(values: Partial<Record<(typeof PROPERTY_FIELD
     for (const k of PROPERTY_FIELDS) {
       if (typeof values[k] === 'string') (g.property as Property)[k] = values[k]!.slice(0, 5000)
     }
-  })
-  await done()
-}
-
-export async function setHomeCover(folderId: string, photoId: string) {
-  await requireAdmin()
-  await mutateGallery((g) => {
-    findFolder(g, folderId)
-    g.property.cover = { folderId, photoId }
   })
   await done()
 }
@@ -126,19 +117,9 @@ export async function deleteFolder(folderId: string) {
   const keys = await mutateGallery((g) => {
     const f = findRoom(g, folderId)
     g.folders = g.folders.filter((x) => x.id !== folderId)
-    if (g.property.cover?.folderId === folderId) g.property.cover = null
     return f.photos.flatMap(photoKeys)
   })
   await deleteKeys(keys)
-  await done()
-}
-
-export async function reorderFolders(ids: string[]) {
-  await requireAdmin()
-  await mutateGallery((g) => {
-    const order = new Map(ids.map((x, i) => [x, i]))
-    g.folders.sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9))
-  })
   await done()
 }
 
@@ -246,7 +227,6 @@ export async function deletePhoto(folderId: string, photoId: string) {
     const p = f.photos.find((x) => x.id === photoId)
     f.photos = f.photos.filter((x) => x.id !== photoId)
     if (f.coverPhotoId === photoId) f.coverPhotoId = null
-    if (g.property.cover?.photoId === photoId) g.property.cover = null
     return p ? photoKeys(p) : []
   })
   await deleteKeys(keys)
@@ -274,7 +254,6 @@ export async function movePhoto(fromId: string, photoId: string, toId: string) {
     from.photos = from.photos.filter((x) => x.id !== photoId)
     if (from.coverPhotoId === photoId) from.coverPhotoId = null
     to.photos.push(p)
-    if (g.property.cover?.photoId === photoId) g.property.cover = { folderId: toId, photoId }
   })
   await done()
 }

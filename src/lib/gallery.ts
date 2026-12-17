@@ -11,7 +11,10 @@ function parse(text: string | null): Gallery {
   if (!text) return base
   const data = JSON.parse(text) as Partial<Gallery>
   return {
-    property: { ...base.property, ...data.property },
+    // Only known fields, so settings that were removed don't linger in the file.
+    property: Object.fromEntries(
+      Object.entries(base.property).map(([k, v]) => [k, (data.property as Record<string, unknown> | undefined)?.[k] ?? v]),
+    ) as Gallery['property'],
     // Older saves have no main-page photos yet. The id, slug and lack of a password are fixed.
     loose: { ...newLooseFolder(), photos: data.loose?.photos ?? [], coverPhotoId: data.loose?.coverPhotoId ?? null },
     folders: data.folders ?? [],

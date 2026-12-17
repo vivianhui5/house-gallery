@@ -45,20 +45,6 @@ export function publicFolderCover(folder: Folder) {
   return folder.photos.find((p) => !p.passwordEnc)
 }
 
-export function homeCover(g: Gallery): Photo | undefined {
-  const c = g.property.cover
-  if (c) {
-    const folder = allFolders(g).find((f) => f.id === c.folderId)
-    const photo = folder?.photos.find((p) => p.id === c.photoId)
-    if (folder && photo && isPublicPhoto(folder, photo)) return photo
-  }
-  for (const f of allFolders(g)) {
-    const p = publicFolderCover(f)
-    if (p) return p
-  }
-  return undefined
-}
-
 export type CoverSlide = { id: string; href: string; caption: string; room: string | null; width: number; height: number }
 
 /**

@@ -42,9 +42,6 @@ export type Property = {
   contactName: string
   contactEmail: string
   contactPhone: string
-  /** Main cover photo for the home page. */
-  cover: { folderId: string; photoId: string } | null
-  coverCaption: string
 }
 
 export type Gallery = {
@@ -103,8 +100,6 @@ export const emptyGallery = (): Gallery => ({
     contactName: '',
     contactEmail: 'huikh2r@gmail.com',
     contactPhone: '',
-    cover: null,
-    coverCaption: '',
   },
   loose: newLooseFolder(),
   folders: [],

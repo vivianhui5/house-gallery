@@ -122,13 +122,3 @@ export async function uploadPhoto(
   }
 }
 
-const WORDS = [
-  'maple', 'cedar', 'harbor', 'linen', 'copper', 'meadow', 'willow', 'garden', 'porch', 'stone',
-  'river', 'amber', 'slate', 'birch', 'ivory', 'quiet', 'north', 'field', 'lantern', 'window',
-  'orchard', 'pine', 'hearth', 'brick', 'velvet', 'clover', 'summit', 'harvest', 'canyon', 'ember',
-]
-
-export function generatePassword() {
-  const r = crypto.getRandomValues(new Uint32Array(3))
-  return `${WORDS[r[0] % WORDS.length]}-${WORDS[r[1] % WORDS.length]}-${10 + (r[2] % 90)}`
-}
