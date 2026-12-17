@@ -1,4 +1,4 @@
-A photo gallery for selling the houses (personal use).
+A photo gallery for selling houses/properties (personal use).
 
 
 **Live site:** https://www.atqhunter.com/2507
