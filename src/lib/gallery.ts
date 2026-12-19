@@ -17,7 +17,8 @@ function parse(text: string | null): Gallery {
     ) as Gallery['property'],
     // Older saves have no main-page photos yet. The id, slug and lack of a password are fixed.
     loose: { ...newLooseFolder(), photos: data.loose?.photos ?? [], coverPhotoId: data.loose?.coverPhotoId ?? null },
-    folders: data.folders ?? [],
+    // Rooms saved before descriptions existed get an empty one.
+    folders: (data.folders ?? []).map((f) => ({ ...f, description: typeof f.description === 'string' ? f.description : '' })),
     homeOrder: Array.isArray(data.homeOrder) ? data.homeOrder.filter((x) => typeof x === 'string') : [],
     updatedAt: data.updatedAt ?? base.updatedAt,
   }

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
-import { mediaUrl } from '@/lib/media'
+import { altText, mediaUrl } from '@/lib/media'
 import type { ContactTarget } from '@/lib/contact'
 import type { PublicPhoto } from '@/lib/types'
 import { ContactLink } from './ContactLink'
@@ -63,7 +63,7 @@ export function PhotoGrid({
               <Link href={`/${roomSlug}/${p.n}`} className="photo-box" aria-label={`${roomName}, photo ${p.n}`}>
                 <img
                   src={mediaUrl(p.id, 'thumb')}
-                  alt={p.caption || `${roomName}, photo ${p.n}`}
+                  alt={altText(p.caption, `${roomName}, photo ${p.n}`)}
                   loading="lazy"
                   width={p.width || undefined}
                   height={p.height || undefined}

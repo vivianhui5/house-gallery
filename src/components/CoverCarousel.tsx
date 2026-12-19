@@ -2,8 +2,9 @@
 
 import Link from 'next/link'
 import { useCallback, useRef, useState } from 'react'
-import { mediaUrl } from '@/lib/media'
+import { altText, mediaUrl } from '@/lib/media'
 import type { CoverSlide } from '@/lib/access'
+import { Caption } from './Caption'
 
 /** Home page cover: arrows (shown on hover) or a swipe step through the gallery's photos in order. */
 export function CoverCarousel({ slides, street }: { slides: CoverSlide[]; street: string }) {
@@ -14,7 +15,6 @@ export function CoverCarousel({ slides, street }: { slides: CoverSlide[]; street
 
   if (count === 0) return null
   const s = slides[index]
-  const label = [s.room, s.caption.split('\n')[0].trim()].filter(Boolean).join(' · ')
 
   return (
     <figure
@@ -60,7 +60,7 @@ export function CoverCarousel({ slides, street }: { slides: CoverSlide[]; street
             >
               <img
                 src={mediaUrl(x.id, 'display')}
-                alt={x.caption || (x.room ? `${x.room}, ${street}` : street)}
+                alt={altText(x.caption, x.room ? `${x.room}, ${street}` : street)}
                 fetchPriority={i === 0 ? 'high' : undefined}
                 loading={i === index ? 'eager' : 'lazy'}
               />
@@ -78,15 +78,19 @@ export function CoverCarousel({ slides, street }: { slides: CoverSlide[]; street
           </>
         )}
       </div>
-      <figcaption className="carousel-bar">
-        <span className="carousel-label" aria-live="polite">
-          {label}
-        </span>
-        {count > 1 && (
-          <span className="num">
-            {index + 1} / {count}
-          </span>
+      <figcaption className="carousel-text" aria-live="polite">
+        {(s.room || count > 1) && (
+          <div className="carousel-bar">
+            <span className="carousel-label">{s.room ?? ''}</span>
+            {count > 1 && (
+              <span className="num">
+                {index + 1} / {count}
+              </span>
+            )}
+          </div>
         )}
+        {/* Two lines, then More; starts collapsed for each photo. */}
+        <Caption key={s.id} text={s.caption} />
       </figcaption>
     </figure>
   )

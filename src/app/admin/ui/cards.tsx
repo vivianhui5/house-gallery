@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Edit2, Folder, GripVertical, Image as ImageIcon, ImageIcon as NoImage, Lock, Trash2, Unlock, X } from 'lucide-react'
+import { Edit2, Folder, GripVertical, Image as ImageIcon, ImageIcon as NoImage, Lock, Trash2, Unlock } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { DndContext, DragOverlay, closestCenter, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core'
@@ -18,7 +18,7 @@ export type GridItem = { type: 'gallery'; id: string; folder: AdminFolder } | { 
 
 export type CardActions = {
   onOpenGallery: (f: AdminFolder) => void
-  onRenameGallery: (f: AdminFolder, name: string) => Promise<void>
+  onEditGallery: (f: AdminFolder) => void
   onGalleryCover: (f: AdminFolder) => void
   onGalleryPassword: (f: AdminFolder) => void
   onDeleteGallery: (f: AdminFolder) => void
@@ -27,30 +27,10 @@ export type CardActions = {
 }
 
 function GalleryCard({ folder, actions }: { folder: AdminFolder; actions?: CardActions }) {
-  const [editing, setEditing] = useState(false)
-  const [name, setName] = useState(folder.name)
-  const [saving, setSaving] = useState(false)
   const cover = folderCover(folder)
   const locked = folder.password !== null
   const count = folder.photos.length
 
-  const save = async () => {
-    const t = name.trim()
-    if (!t || t === folder.name) return setEditing(false)
-    setSaving(true)
-    try {
-      await actions?.onRenameGallery(folder, t)
-      setEditing(false)
-    } catch {
-      // shown as a toast
-    } finally {
-      setSaving(false)
-    }
-  }
-  const cancel = () => {
-    setName(folder.name)
-    setEditing(false)
-  }
   const act = (fn: () => void) => (e: React.MouseEvent) => {
     e.stopPropagation()
     fn()
@@ -58,8 +38,8 @@ function GalleryCard({ folder, actions }: { folder: AdminFolder; actions?: CardA
 
   return (
     <div
-      className={`admin-gallery-card-filebrowser${editing ? '' : ' clickable'}`}
-      onClick={() => !editing && actions?.onOpenGallery(folder)}
+      className="admin-gallery-card-filebrowser clickable"
+      onClick={() => actions?.onOpenGallery(folder)}
     >
       <div className="admin-gallery-preview-wrapper">
         {cover ? (
@@ -71,17 +51,14 @@ function GalleryCard({ folder, actions }: { folder: AdminFolder; actions?: CardA
             <Folder size={32} />
           </div>
         )}
-        {!editing && actions && (
+        {actions && (
           <div className="admin-gallery-card-actions-overlay">
             <button
               type="button"
-              onClick={act(() => {
-                setName(folder.name)
-                setEditing(true)
-              })}
+              onClick={act(() => actions.onEditGallery(folder))}
               className="admin-gallery-card-action-button"
-              title="Edit gallery name"
-              aria-label={`Edit name of ${folder.name}`}
+              title="Edit name and description"
+              aria-label={`Edit name and description of ${folder.name}`}
             >
               <Edit2 size={16} />
             </button>
@@ -117,45 +94,6 @@ function GalleryCard({ folder, actions }: { folder: AdminFolder; actions?: CardA
       </div>
 
       <div className="admin-gallery-card-content">
-        {editing ? (
-          <div className="admin-gallery-card-edit-mode" onClick={(e) => e.stopPropagation()}>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="admin-gallery-card-edit-input"
-              autoFocus
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  void save()
-                }
-                if (e.key === 'Escape') {
-                  e.preventDefault()
-                  cancel()
-                }
-              }}
-              disabled={saving}
-              aria-label="Gallery name"
-            />
-            <div className="admin-gallery-card-edit-actions">
-              <button
-                type="button"
-                onClick={save}
-                className="admin-gallery-card-edit-button save"
-                disabled={saving || !name.trim() || name.trim() === folder.name}
-                title="Save"
-                aria-label="Save name"
-              >
-                <Check size={14} />
-              </button>
-              <button type="button" onClick={cancel} className="admin-gallery-card-edit-button cancel" disabled={saving} title="Cancel" aria-label="Cancel">
-                <X size={14} />
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
             <div className="admin-gallery-card-header">
               <span className="admin-gallery-card-badge">Gallery</span>
               <h3 className="admin-gallery-card-title">{folder.name}</h3>
@@ -175,8 +113,7 @@ function GalleryCard({ folder, actions }: { folder: AdminFolder; actions?: CardA
                 </>
               )}
             </div>
-          </>
-        )}
+            {folder.description && <p className="admin-gallery-card-description">{folder.description}</p>}
       </div>
     </div>
   )
@@ -223,7 +160,7 @@ function PhotoCard({ photo, actions }: { photo: AdminPhoto; actions?: CardAction
         )}
       </div>
       <div className="admin-artwork-info">
-        <h3 className="admin-artwork-title">{photoTitle(photo)}</h3>
+        <h3 className="admin-artwork-title" title={photo.caption || undefined}>{photoTitle(photo)}</h3>
       </div>
     </div>
   )

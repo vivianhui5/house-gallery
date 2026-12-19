@@ -122,12 +122,18 @@ export function EditPhotoClient({
             <label htmlFor="caption" className="admin-form-label">Caption</label>
             <textarea
               id="caption"
-              className="admin-form-textarea"
+              className="admin-form-textarea admin-grow"
               rows={5}
+              maxLength={5000}
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder="Shown under the photo. Long captions get a “More” link."
+              placeholder="Shown under the photo. Press Enter for a new paragraph."
+              aria-describedby="caption-meta"
             />
+            <div id="caption-meta" className="admin-text-meta">
+              <span>Visitors see the first two lines, then a “More” link for the rest.</span>
+              <span className={caption.length > 4500 ? 'over' : undefined}>{caption.length.toLocaleString()} / 5,000</span>
+            </div>
           </div>
 
           <div className="admin-form-section">

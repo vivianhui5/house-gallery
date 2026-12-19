@@ -13,6 +13,7 @@ import { PhotoGrid } from '@/components/PhotoGrid'
 import { SiteHeader } from '@/components/SiteHeader'
 import { UnlockForm } from '@/components/UnlockForm'
 import { LockIcon } from '@/components/icons'
+import { Caption } from '@/components/Caption'
 
 export default function RoomPage({ params }: PageProps<'/[room]'>) {
   return (
@@ -67,6 +68,7 @@ async function Room({ params }: { params: PageProps<'/[room]'>['params'] }) {
                 {privateCount > 0 && ` · ${privateCount} private`}
               </span>
             </div>
+            {folder.description && <Caption key={folder.id} text={folder.description} variant="description" />}
             {folder.passwordEnc && !admin ? (
               <div className="unlocked-note">
                 <LockIcon size={14} stroke={2} open />

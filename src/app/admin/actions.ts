@@ -79,7 +79,9 @@ export async function saveProperty(values: Partial<Record<(typeof PROPERTY_FIELD
 
 // ---------- folders ----------
 
-export async function createFolder(name: string, password: string | null = null): Promise<Folder> {
+const cleanDescription = (text: string) => String(text ?? '').trim().slice(0, 2000)
+
+export async function createFolder(name: string, password: string | null = null, description = ''): Promise<Folder> {
   await requireAdmin()
   const clean = name.trim().slice(0, 80) || 'New folder'
   const pw = cleanPassword(password)
@@ -88,6 +90,7 @@ export async function createFolder(name: string, password: string | null = null)
       id: id(),
       slug: slugify(clean, g.folders.map((x) => x.slug)),
       name: clean,
+      description: cleanDescription(description),
       coverPhotoId: null,
       passwordEnc: pw ? encryptSecret(pw) : null,
       passwordVersion: id(),
@@ -100,14 +103,18 @@ export async function createFolder(name: string, password: string | null = null)
   return folder
 }
 
-export async function renameFolder(folderId: string, name: string) {
+/** Name and description. Renaming also changes the room's address (its slug). */
+export async function updateFolder(folderId: string, name: string, description: string) {
   await requireAdmin()
   const clean = name.trim().slice(0, 80)
-  if (!clean) return
+  if (!clean) throw new Error('A gallery needs a name')
   await mutateGallery((g) => {
     const f = findRoom(g, folderId)
-    f.name = clean
-    f.slug = slugify(clean, g.folders.filter((x) => x.id !== folderId).map((x) => x.slug))
+    if (f.name !== clean) {
+      f.name = clean
+      f.slug = slugify(clean, g.folders.filter((x) => x.id !== folderId).map((x) => x.slug))
+    }
+    f.description = cleanDescription(description)
   })
   await done()
 }

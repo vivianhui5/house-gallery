@@ -146,6 +146,88 @@ export function SetPasswordField({
   )
 }
 
+/** Change a gallery's name and description. */
+export function EditGalleryModal({
+  name: startName,
+  description: startDescription,
+  onClose,
+  onSave,
+}: {
+  name: string
+  description: string
+  onClose: () => void
+  onSave: (name: string, description: string) => Promise<void>
+}) {
+  const [name, setName] = useState(startName)
+  const [description, setDescription] = useState(startDescription)
+  const [saving, setSaving] = useState(false)
+  useEscape(() => !saving && onClose())
+  const changed = name.trim() !== startName || description.trim() !== startDescription.trim()
+
+  return (
+    <div className="admin-modal-overlay" onClick={() => !saving && onClose()}>
+      <div className="admin-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="edit-gallery-title">
+        <div className="admin-modal-header">
+          <h2 id="edit-gallery-title">Edit Gallery</h2>
+          <button type="button" onClick={onClose} className="admin-modal-close" aria-label="Close" disabled={saving}>
+            <X size={20} />
+          </button>
+        </div>
+        <form
+          className="admin-modal-content"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (!name.trim() || !changed) return
+            setSaving(true)
+            try {
+              await onSave(name.trim(), description.trim())
+            } catch {
+              // shown as a toast
+            } finally {
+              setSaving(false)
+            }
+          }}
+        >
+          <div className="admin-form-group">
+            <label htmlFor="edit-gallery-name" className="admin-form-label">Gallery Name</label>
+            <input
+              id="edit-gallery-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="admin-form-input"
+              maxLength={80}
+              autoFocus
+              required
+            />
+            {name.trim() !== startName && <p className="admin-form-help-text">Renaming also changes the gallery&apos;s web address.</p>}
+          </div>
+          <div className="admin-form-group">
+            <label htmlFor="edit-gallery-description" className="admin-form-label">Description (optional)</label>
+            <textarea
+              id="edit-gallery-description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="admin-form-textarea admin-grow"
+              rows={4}
+              maxLength={2000}
+              placeholder="Shown under the gallery's name on its page, e.g. what was updated and when."
+            />
+          </div>
+          <div className="admin-modal-footer">
+            <button type="button" onClick={onClose} className="admin-secondary-button" disabled={saving}>
+              Cancel
+            </button>
+            <button type="submit" className="admin-primary-button" disabled={!name.trim() || !changed || saving}>
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
 export function NewGalleryModal({
   open,
   onClose,
@@ -153,9 +235,10 @@ export function NewGalleryModal({
 }: {
   open: boolean
   onClose: () => void
-  onCreate: (name: string, password: string | null) => Promise<void>
+  onCreate: (name: string, password: string | null, description: string) => Promise<void>
 }) {
   const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
   const [password, setPassword] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   useEscape(() => !creating && onClose(), open)
@@ -177,8 +260,9 @@ export function NewGalleryModal({
             if (!name.trim()) return
             setCreating(true)
             try {
-              await onCreate(name.trim(), password)
+              await onCreate(name.trim(), password, description.trim())
               setName('')
+              setDescription('')
               setPassword(null)
             } finally {
               setCreating(false)
@@ -196,6 +280,18 @@ export function NewGalleryModal({
               placeholder="e.g. Kitchen"
               autoFocus
               required
+            />
+          </div>
+          <div className="admin-form-group">
+            <label htmlFor="gallery-description" className="admin-form-label">Description (optional)</label>
+            <textarea
+              id="gallery-description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="admin-form-textarea admin-grow"
+              rows={4}
+              maxLength={2000}
+              placeholder="Shown under the gallery's name on its page, e.g. what was updated and when."
             />
           </div>
           <SetPasswordField

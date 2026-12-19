@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, ChevronRight, Edit2, FolderPlus, Home, Image as ImageIcon, Upload, X } from 'lucide-react'
+import { ChevronRight, Edit2, FolderPlus, Home, Image as ImageIcon, Upload } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -9,17 +9,17 @@ import {
   createFolder,
   deleteFolder,
   deletePhoto,
-  renameFolder,
   reorderHome,
   reorderPhotos,
   setFolderCover,
   setFolderPassword,
   setPhotoPassword,
+  updateFolder,
 } from './actions'
 import type { AdminFolder, AdminGallery, AdminPhoto } from './types'
 import { AdminShell, errorText, useToasts } from './ui/AdminShell'
 import { photoTitle, UnifiedGrid, type CardActions, type GridItem } from './ui/cards'
-import { CoverImageSelector, DeleteGalleryModal, NewGalleryModal, PasswordDrawer, SearchBar } from './ui/modals'
+import { CoverImageSelector, DeleteGalleryModal, EditGalleryModal, NewGalleryModal, PasswordDrawer, SearchBar } from './ui/modals'
 import { PropertyEditor } from './ui/PropertyEditor'
 import { withBase } from '@/lib/site'
 
@@ -38,6 +38,7 @@ export function ManageClient({ data, brand }: { data: AdminGallery; brand: strin
   const [pwTarget, setPwTarget] = useState<PasswordTarget | null>(null)
   const [pwSaving, setPwSaving] = useState(false)
   const [coverFor, setCoverFor] = useState<AdminFolder | null>(null)
+  const [editFor, setEditFor] = useState<AdminFolder | null>(null)
 
   // A new gallery starts with an empty search, as in atqhunter.
   if (lastGallery !== galleryId) {
@@ -76,7 +77,7 @@ export function ManageClient({ data, brand }: { data: AdminGallery; brand: strin
 
   const actions: CardActions = {
     onOpenGallery: (f) => router.push(`/admin?gallery=${f.id}`),
-    onRenameGallery: (f, name) => run(() => renameFolder(f.id, name), 'Gallery updated!'),
+    onEditGallery: (f) => setEditFor(f),
     onGalleryCover: (f) => setCoverFor(f),
     onGalleryPassword: (f) => setPwTarget({ kind: 'gallery', folder: f }),
     onDeleteGallery: (f) => setToDelete(f),
@@ -148,7 +149,7 @@ export function ManageClient({ data, brand }: { data: AdminGallery; brand: strin
           <GalleryTitle
             key={current.id}
             folder={current}
-            onRename={(name) => run(() => renameFolder(current.id, name), 'Gallery updated!')}
+            onEdit={() => setEditFor(current)}
             onCover={() => setCoverFor(current)}
           />
         )}
@@ -178,12 +179,12 @@ export function ManageClient({ data, brand }: { data: AdminGallery; brand: strin
       <NewGalleryModal
         open={newGallery}
         onClose={() => setNewGallery(false)}
-        onCreate={async (name, password) => {
+        onCreate={async (name, password, description) => {
           if (data.folders.some((f) => f.name.toLowerCase() === name.toLowerCase())) {
             toast('A gallery with this name already exists', 'error')
             return
           }
-          await run(() => createFolder(name, password), 'Gallery created!').catch(() => {})
+          await run(() => createFolder(name, password, description), 'Gallery created!').catch(() => {})
           setNewGallery(false)
         }}
       />
@@ -235,6 +236,23 @@ export function ManageClient({ data, brand }: { data: AdminGallery; brand: strin
         />
       )}
 
+      {editFor && (
+        <EditGalleryModal
+          key={editFor.id}
+          name={editFor.name}
+          description={editFor.description}
+          onClose={() => setEditFor(null)}
+          onSave={async (name, description) => {
+            if (data.folders.some((f) => f.id !== editFor.id && f.name.toLowerCase() === name.toLowerCase())) {
+              toast('A gallery with this name already exists', 'error')
+              throw new Error('duplicate name')
+            }
+            await run(() => updateFolder(editFor.id, name, description), 'Gallery updated!')
+            setEditFor(null)
+          }}
+        />
+      )}
+
       {coverFor && (
         <CoverImageSelector
           photos={coverFor.photos}
@@ -250,85 +268,27 @@ export function ManageClient({ data, brand }: { data: AdminGallery; brand: strin
   )
 }
 
-function GalleryTitle({ folder, onRename, onCover }: { folder: AdminFolder; onRename: (name: string) => Promise<void>; onCover: () => void }) {
-  const [editing, setEditing] = useState(false)
-  const [name, setName] = useState(folder.name)
-  const [saving, setSaving] = useState(false)
-  const save = async () => {
-    const t = name.trim()
-    if (!t || t === folder.name) return setEditing(false)
-    setSaving(true)
-    try {
-      await onRename(t)
-      setEditing(false)
-    } catch {
-      // shown as a toast
-    } finally {
-      setSaving(false)
-    }
-  }
-  const cancel = () => {
-    setName(folder.name)
-    setEditing(false)
-  }
-
+function GalleryTitle({ folder, onEdit, onCover }: { folder: AdminFolder; onEdit: () => void; onCover: () => void }) {
   return (
     <div className="admin-gallery-title-block">
       <div className="admin-editable-title">
-        {editing ? (
-          <>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="admin-editable-input"
-              autoFocus
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void save()
-                if (e.key === 'Escape') cancel()
-              }}
-              disabled={saving}
-              aria-label="Gallery name"
-            />
-            <div className="admin-editable-actions">
-              <button
-                type="button"
-                onClick={save}
-                className="admin-editable-button save"
-                disabled={saving || !name.trim() || name.trim() === folder.name}
-                title="Save"
-                aria-label="Save name"
-              >
-                <Check size={16} />
-              </button>
-              <button type="button" onClick={cancel} className="admin-editable-button cancel" disabled={saving} title="Cancel" aria-label="Cancel">
-                <X size={16} />
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <h2 className="admin-gallery-view-title">{folder.name}</h2>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button type="button" onClick={onCover} className="admin-editable-edit-button" title="Edit cover image" aria-label="Edit cover image">
-                <ImageIcon size={18} />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setName(folder.name)
-                  setEditing(true)
-                }}
-                className="admin-editable-edit-button"
-                title="Edit gallery name"
-                aria-label="Edit gallery name"
-              >
-                <Edit2 size={18} />
-              </button>
-            </div>
-          </>
-        )}
+        <h2 className="admin-gallery-view-title">{folder.name}</h2>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="button" onClick={onCover} className="admin-editable-edit-button" title="Edit cover image" aria-label="Edit cover image">
+            <ImageIcon size={18} />
+          </button>
+          <button type="button" onClick={onEdit} className="admin-editable-edit-button" title="Edit name and description" aria-label="Edit name and description">
+            <Edit2 size={18} />
+          </button>
+        </div>
       </div>
+      {folder.description ? (
+        <p className="admin-gallery-view-description">{folder.description}</p>
+      ) : (
+        <button type="button" onClick={onEdit} className="admin-add-description">
+          + Add a description
+        </button>
+      )}
       <div className="admin-gallery-address">
         Public page:{' '}
         <a href={withBase(`/${folder.slug}`)} target="_blank" rel="noopener noreferrer">

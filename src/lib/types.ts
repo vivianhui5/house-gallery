@@ -24,6 +24,8 @@ export type Folder = {
   id: string
   slug: string
   name: string
+  /** Shown under the room's name on its page. Plain text; blank lines start new paragraphs. */
+  description: string
   coverPhotoId: string | null
   /** Folder password, encrypted with DATA_ENCRYPTION_KEY. Null means public. */
   passwordEnc: string | null
@@ -61,6 +63,7 @@ export const newLooseFolder = (): Folder => ({
   id: LOOSE_ID,
   slug: LOOSE_SLUG,
   name: 'Photos',
+  description: '',
   coverPhotoId: null,
   passwordEnc: null,
   passwordVersion: 'loose',

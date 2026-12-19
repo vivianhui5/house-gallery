@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TransformComponent, TransformWrapper, type ReactZoomPanPinchContentRef } from 'react-zoom-pan-pinch'
-import { mediaUrl, pad } from '@/lib/media'
+import { altText, mediaUrl, pad } from '@/lib/media'
 import type { ContactTarget } from '@/lib/contact'
 import type { PublicPhoto } from '@/lib/types'
 import { ContactLink } from './ContactLink'
@@ -151,7 +151,7 @@ export function Viewer({
               <TransformComponent wrapperStyle={{ width: '100%', height: '100%' }} contentStyle={{ width: '100%', height: '100%' }}>
                 <img
                   src={mediaUrl(photo.id, hiRes ? 'original' : 'display')}
-                  alt={photo.caption || `${roomName}, photo ${photo.n}`}
+                  alt={altText(photo.caption, `${roomName}, photo ${photo.n}`)}
                   draggable={false}
                 />
               </TransformComponent>

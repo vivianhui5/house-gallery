@@ -29,7 +29,8 @@ function UploadForm({ brand, galleries: initialGalleries, start }: Props & { sta
   const [toasts, toast] = useToasts()
   const [galleries, setGalleries] = useState(initialGalleries)
   const [gallery, setGallery] = useState(start)
-  const [viewing, setViewing] = useState<number | null>(null)
+  // The photo open in the large editor, and whether to put the cursor in its caption.
+  const [viewing, setViewing] = useState<{ index: number; typing: boolean } | null>(null)
   const [password, setPassword] = useState<string | null>(null)
   const [picks, setPicks] = useState<Pick[]>([])
   const [dragIndex, setDragIndex] = useState<number | null>(null)
@@ -280,7 +281,7 @@ function UploadForm({ brand, galleries: initialGalleries, start }: Props & { sta
                         onDragEnd={() => setDragIndex(null)}
                         style={{ cursor: loading ? 'default' : 'grab' }}
                       >
-                        <button type="button" className="admin-preview-open" onClick={() => setViewing(index)} aria-label={`View image ${index + 1} larger`}>
+                        <button type="button" className="admin-preview-open" onClick={() => setViewing({ index, typing: false })} aria-label={`Open image ${index + 1} large`}>
                           <img src={p.preview} alt="" />
                         </button>
                         {!loading && p.state !== 'done' && <div className="admin-preview-tag">⋮⋮ Drag to reorder</div>}
@@ -299,15 +300,15 @@ function UploadForm({ brand, galleries: initialGalleries, start }: Props & { sta
                           </div>
                         )}
                       </div>
-                      <textarea
-                        className="admin-upload-caption"
-                        rows={2}
-                        value={p.caption}
-                        onChange={(e) => update(p.id, { caption: e.target.value })}
+                      <button
+                        type="button"
+                        className={`admin-upload-caption${p.caption.trim() ? '' : ' empty'}`}
+                        onClick={() => setViewing({ index, typing: true })}
                         disabled={loading || p.state === 'done'}
-                        placeholder="Caption (optional)"
-                        aria-label={`Caption for image ${index + 1}`}
-                      />
+                        aria-label={`${p.caption.trim() ? 'Edit' : 'Add'} caption for image ${index + 1}`}
+                      >
+                        {p.caption.trim() || 'Add a caption…'}
+                      </button>
                       {index === 0 && picks.length > 1 && p.caption.trim() && !loading && (
                         <button
                           type="button"
@@ -370,12 +371,16 @@ function UploadForm({ brand, galleries: initialGalleries, start }: Props & { sta
           </button>
         </form>
       </div>
-      {viewing !== null && picks[viewing] && (
-        <PreviewLightbox
-          src={picks[viewing].preview}
-          index={viewing}
+      {viewing && picks[viewing.index] && (
+        <PhotoEditor
+          key={viewing.typing ? 'typing' : 'viewing'}
+          pick={picks[viewing.index]}
+          index={viewing.index}
           count={picks.length}
-          onStep={(by) => setViewing((i) => (i === null ? i : (i + by + picks.length) % picks.length))}
+          typing={viewing.typing}
+          editable={!loading && picks[viewing.index].state !== 'done'}
+          onCaption={(text) => update(picks[viewing.index].id, { caption: text })}
+          onStep={(by) => setViewing((v) => (v ? { ...v, index: (v.index + by + picks.length) % picks.length } : v))}
           onClose={() => setViewing(null)}
         />
       )}
@@ -383,34 +388,116 @@ function UploadForm({ brand, galleries: initialGalleries, start }: Props & { sta
   )
 }
 
-/** A chosen image, large. Arrows (or the arrow keys) step through the others; Escape or a click outside closes it. */
-function PreviewLightbox({ src, index, count, onStep, onClose }: { src: string; index: number; count: number; onStep: (by: number) => void; onClose: () => void }) {
+/**
+ * A chosen photo, large, with a roomy caption box beside it. Previous / Next move through the others
+ * without closing, so a whole upload can be captioned in one go. Escape, Done or a click outside closes it.
+ */
+function PhotoEditor({
+  pick,
+  index,
+  count,
+  typing,
+  editable,
+  onCaption,
+  onStep,
+  onClose,
+}: {
+  pick: Pick
+  index: number
+  count: number
+  typing: boolean
+  editable: boolean
+  onCaption: (text: string) => void
+  onStep: (by: number) => void
+  onClose: () => void
+}) {
+  const box = useRef<HTMLTextAreaElement>(null)
   useEscape(onClose)
+  // Arrow keys change photo, except while typing in the caption.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLTextAreaElement) return
       if (e.key === 'ArrowRight') onStep(1)
       if (e.key === 'ArrowLeft') onStep(-1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onStep])
+  // Opened from a caption: the cursor goes to the end of it, on this photo and each one after.
+  useEffect(() => {
+    const el = box.current
+    if (!typing || !el) return
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  }, [typing, index])
+
   return (
-    <div className="admin-lightbox" role="dialog" aria-modal="true" aria-label={`Image ${index + 1} of ${count}`} onClick={onClose}>
-      <img src={src} alt={`Image ${index + 1} of ${count}`} onClick={(e) => e.stopPropagation()} />
-      <button type="button" className="admin-lightbox-close" onClick={onClose} aria-label="Close" autoFocus>
-        <X size={22} />
-      </button>
-      {count > 1 && (
-        <>
-          <button type="button" className="admin-lightbox-arrow prev" onClick={(e) => { e.stopPropagation(); onStep(-1) }} aria-label="Previous image">
-            <ChevronLeft size={28} />
-          </button>
-          <button type="button" className="admin-lightbox-arrow next" onClick={(e) => { e.stopPropagation(); onStep(1) }} aria-label="Next image">
-            <ChevronRight size={28} />
-          </button>
-        </>
-      )}
-      <div className="admin-lightbox-count">{index + 1} / {count}</div>
+    <div className="admin-photo-editor" role="dialog" aria-modal="true" aria-label={`Photo ${index + 1} of ${count}`} onClick={onClose}>
+      <div className="admin-photo-editor-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="admin-photo-editor-image">
+          <img src={pick.preview} alt={`Photo ${index + 1} of ${count}`} />
+          {count > 1 && (
+            <>
+              <button type="button" className="admin-lightbox-arrow prev" onClick={() => onStep(-1)} aria-label="Previous photo">
+                <ChevronLeft size={28} />
+              </button>
+              <button type="button" className="admin-lightbox-arrow next" onClick={() => onStep(1)} aria-label="Next photo">
+                <ChevronRight size={28} />
+              </button>
+            </>
+          )}
+        </div>
+        <div className="admin-photo-editor-side">
+          <div className="admin-photo-editor-head">
+            <span>
+              Photo {index + 1} of {count}
+            </span>
+            <button type="button" className="admin-modal-close" onClick={onClose} aria-label="Close" autoFocus={!typing}>
+              <X size={20} />
+            </button>
+          </div>
+          <label htmlFor="photo-editor-caption" className="admin-form-label">
+            Caption (optional)
+          </label>
+          <textarea
+            id="photo-editor-caption"
+            ref={box}
+            className="admin-form-textarea admin-photo-editor-caption"
+            value={pick.caption}
+            onChange={(e) => onCaption(e.target.value)}
+            maxLength={5000}
+            disabled={!editable}
+            placeholder="What should buyers know about this photo? Press Enter for a new paragraph."
+            aria-describedby="photo-editor-meta"
+          />
+          <div id="photo-editor-meta" className="admin-text-meta">
+            <span>Visitors see the first two lines, then a “More” link.</span>
+            <span className={pick.caption.length > 4500 ? 'over' : undefined}>{pick.caption.length.toLocaleString()} / 5,000</span>
+          </div>
+          <div className="admin-photo-editor-foot">
+            {count > 1 ? (
+              <>
+                <button type="button" className="admin-secondary-button" onClick={() => onStep(-1)}>
+                  <ChevronLeft size={16} /> Previous
+                </button>
+                {index < count - 1 ? (
+                  <button type="button" className="admin-primary-button" onClick={() => onStep(1)}>
+                    Next <ChevronRight size={16} />
+                  </button>
+                ) : (
+                  <button type="button" className="admin-primary-button" onClick={onClose}>
+                    Done
+                  </button>
+                )}
+              </>
+            ) : (
+              <button type="button" className="admin-primary-button" onClick={onClose}>
+                Done
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
