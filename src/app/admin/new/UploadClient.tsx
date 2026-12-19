@@ -1,28 +1,35 @@
 'use client'
 
-import { ArrowLeft, FolderPlus, Loader2, Plus, Upload, X } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, FolderPlus, Loader2, Plus, Upload, X } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { LOOSE_ID } from '@/lib/types'
 import { createFolder } from '../actions'
 import { ACCEPT, uploadPhoto } from '../upload'
 import { AdminShell, errorText, useToasts } from '../ui/AdminShell'
-import { SetPasswordField } from '../ui/modals'
+import { SetPasswordField, useEscape } from '../ui/modals'
 
 type Pick = { id: string; file: File; preview: string; progress: number; state: 'ready' | 'uploading' | 'done' | 'error' }
 type GalleryOption = { id: string; name: string; locked: boolean }
 
 const MAX = 60
 
-export function UploadClient({ brand, galleries: initialGalleries }: { brand: string; galleries: GalleryOption[] }) {
+type Props = { brand: string; galleries: GalleryOption[] }
+
+/** Opened from a gallery (?gallery=id), the upload goes there by default. */
+export function UploadClient(props: Props) {
+  const g = useSearchParams().get('gallery')
+  const start = g && props.galleries.some((x) => x.id === g) ? g : LOOSE_ID
+  // Next keeps a visited page's state when you come back to it, so start over whenever the gallery changes.
+  return <UploadForm key={start} start={start} {...props} />
+}
+
+function UploadForm({ brand, galleries: initialGalleries, start }: Props & { start: string }) {
   const router = useRouter()
-  const params = useSearchParams()
   const [toasts, toast] = useToasts()
   const [galleries, setGalleries] = useState(initialGalleries)
-  const [gallery, setGallery] = useState(() => {
-    const g = params.get('gallery')
-    return g && initialGalleries.some((x) => x.id === g) ? g : LOOSE_ID
-  })
+  const [gallery, setGallery] = useState(start)
+  const [viewing, setViewing] = useState<number | null>(null)
   const [caption, setCaption] = useState('')
   const [password, setPassword] = useState<string | null>(null)
   const [picks, setPicks] = useState<Pick[]>([])
@@ -133,7 +140,14 @@ export function UploadClient({ brand, galleries: initialGalleries }: { brand: st
     }
     toast(todo.length === 1 ? 'Photo uploaded successfully!' : `${todo.length} photos uploaded successfully!`)
     router.refresh()
-    setTimeout(() => router.push(backHref), 800)
+    setTimeout(() => {
+      // Clear the form, so it's empty the next time the page is opened.
+      picks.forEach((p) => URL.revokeObjectURL(p.preview))
+      setPicks([])
+      setCaption('')
+      setPassword(null)
+      router.push(backHref)
+    }, 800)
   }
 
   return (
@@ -144,7 +158,7 @@ export function UploadClient({ brand, galleries: initialGalleries }: { brand: st
             <ArrowLeft size={18} />
             Back
           </button>
-          <h1 className="admin-form-page-title">Upload New Photos</h1>
+          <h1 className="admin-form-page-title">Upload Photos</h1>
         </div>
 
         <form onSubmit={submit}>
@@ -263,7 +277,9 @@ export function UploadClient({ brand, galleries: initialGalleries }: { brand: st
                       onDragEnd={() => setDragIndex(null)}
                       style={{ cursor: loading ? 'default' : 'grab', opacity: dragIndex === index ? 0.5 : 1 }}
                     >
-                      <img src={p.preview} alt={`${index + 1}`} />
+                      <button type="button" className="admin-preview-open" onClick={() => setViewing(index)} aria-label={`View image ${index + 1} larger`}>
+                        <img src={p.preview} alt="" />
+                      </button>
                       {!loading && p.state !== 'done' && <div className="admin-preview-tag">⋮⋮ Drag to reorder</div>}
                       {p.state !== 'done' && !loading && (
                         <button type="button" onClick={() => remove(p.id)} className="admin-image-remove-button" aria-label="Remove image">
@@ -344,6 +360,47 @@ export function UploadClient({ brand, galleries: initialGalleries }: { brand: st
           </button>
         </form>
       </div>
+      {viewing !== null && picks[viewing] && (
+        <PreviewLightbox
+          src={picks[viewing].preview}
+          index={viewing}
+          count={picks.length}
+          onStep={(by) => setViewing((i) => (i === null ? i : (i + by + picks.length) % picks.length))}
+          onClose={() => setViewing(null)}
+        />
+      )}
     </AdminShell>
+  )
+}
+
+/** A chosen image, large. Arrows (or the arrow keys) step through the others; Escape or a click outside closes it. */
+function PreviewLightbox({ src, index, count, onStep, onClose }: { src: string; index: number; count: number; onStep: (by: number) => void; onClose: () => void }) {
+  useEscape(onClose)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') onStep(1)
+      if (e.key === 'ArrowLeft') onStep(-1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onStep])
+  return (
+    <div className="admin-lightbox" role="dialog" aria-modal="true" aria-label={`Image ${index + 1} of ${count}`} onClick={onClose}>
+      <img src={src} alt={`Image ${index + 1} of ${count}`} onClick={(e) => e.stopPropagation()} />
+      <button type="button" className="admin-lightbox-close" onClick={onClose} aria-label="Close" autoFocus>
+        <X size={22} />
+      </button>
+      {count > 1 && (
+        <>
+          <button type="button" className="admin-lightbox-arrow prev" onClick={(e) => { e.stopPropagation(); onStep(-1) }} aria-label="Previous image">
+            <ChevronLeft size={28} />
+          </button>
+          <button type="button" className="admin-lightbox-arrow next" onClick={(e) => { e.stopPropagation(); onStep(1) }} aria-label="Next image">
+            <ChevronRight size={28} />
+          </button>
+        </>
+      )}
+      <div className="admin-lightbox-count">{index + 1} / {count}</div>
+    </div>
   )
 }

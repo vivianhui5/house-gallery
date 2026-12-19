@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, ChevronRight, Edit2, FolderPlus, Home, Image as ImageIcon, Plus, X } from 'lucide-react'
+import { Check, ChevronRight, Edit2, FolderPlus, Home, Image as ImageIcon, Upload, X } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -121,8 +121,8 @@ export function ManageClient({ data, brand }: { data: AdminGallery; brand: strin
               onClick={() => router.push(current ? `/admin/new?gallery=${current.id}` : '/admin/new')}
               className="admin-primary-button"
             >
-              <Plus size={18} />
-              <span>New Post</span>
+              <Upload size={18} />
+              <span>Upload Photos</span>
             </button>
           </div>
         </div>
@@ -163,8 +163,8 @@ export function ManageClient({ data, brand }: { data: AdminGallery; brand: strin
                 : galleryId && !current
                   ? 'This gallery no longer exists.'
                   : current
-                    ? 'This gallery is empty. Click New Post to add photos.'
-                    : 'No galleries or posts yet. Create your first one!'}
+                    ? 'This gallery is empty. Click Upload Photos to add some.'
+                    : 'No galleries or photos yet. Create a gallery or upload photos to start.'}
             </p>
           </div>
         )}

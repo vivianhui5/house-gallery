@@ -8,7 +8,7 @@ import type { AdminPhoto } from '../types'
 export const MIN_PASSWORD = 4
 
 /** Escape closes the open dialog. */
-function useEscape(onClose: () => void, active = true) {
+export function useEscape(onClose: () => void, active = true) {
   const ref = useRef(onClose)
   useEffect(() => {
     ref.current = onClose

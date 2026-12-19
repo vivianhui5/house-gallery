@@ -4,17 +4,17 @@ import { requireAdmin } from '@/lib/session'
 import { adminGallery, brandName } from '../data'
 import { UploadClient } from './UploadClient'
 
-export const metadata: Metadata = { title: 'New post', robots: { index: false } }
+export const metadata: Metadata = { title: 'Upload photos', robots: { index: false } }
 
-export default function NewPostPage() {
+export default function UploadPage() {
   return (
     <Suspense fallback={<div className="admin-loading-container"><p>Loading...</p></div>}>
-      <NewPost />
+      <Upload />
     </Suspense>
   )
 }
 
-async function NewPost() {
+async function Upload() {
   await requireAdmin()
   const g = await adminGallery()
   return (
