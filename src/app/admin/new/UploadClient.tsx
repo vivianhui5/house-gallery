@@ -9,7 +9,7 @@ import { ACCEPT, uploadPhoto } from '../upload'
 import { AdminShell, errorText, useToasts } from '../ui/AdminShell'
 import { SetPasswordField, useEscape } from '../ui/modals'
 
-type Pick = { id: string; file: File; preview: string; progress: number; state: 'ready' | 'uploading' | 'done' | 'error' }
+type Pick = { id: string; file: File; preview: string; caption: string; progress: number; state: 'ready' | 'uploading' | 'done' | 'error' }
 type GalleryOption = { id: string; name: string; locked: boolean }
 
 const MAX = 60
@@ -30,7 +30,6 @@ function UploadForm({ brand, galleries: initialGalleries, start }: Props & { sta
   const [galleries, setGalleries] = useState(initialGalleries)
   const [gallery, setGallery] = useState(start)
   const [viewing, setViewing] = useState<number | null>(null)
-  const [caption, setCaption] = useState('')
   const [password, setPassword] = useState<string | null>(null)
   const [picks, setPicks] = useState<Pick[]>([])
   const [dragIndex, setDragIndex] = useState<number | null>(null)
@@ -61,6 +60,7 @@ function UploadForm({ brand, galleries: initialGalleries, start }: Props & { sta
         id: `${Date.now()}-${Math.random()}`,
         file,
         preview: URL.createObjectURL(file),
+        caption: '',
         progress: 0,
         state: 'ready' as const,
       })),
@@ -122,7 +122,7 @@ function UploadForm({ brand, galleries: initialGalleries, start }: Props & { sta
       todo.map((p) => {
         update(p.id, { state: 'uploading', progress: 0 })
         const job = uploadPhoto(gallery, p.file, (f) => update(p.id, { progress: f }), after, {
-          caption: caption.trim(),
+          caption: p.caption.trim(),
           password,
         }).then(() => update(p.id, { state: 'done', progress: 1 }))
         after = job.catch(() => {})
@@ -144,7 +144,6 @@ function UploadForm({ brand, galleries: initialGalleries, start }: Props & { sta
       // Clear the form, so it's empty the next time the page is opened.
       picks.forEach((p) => URL.revokeObjectURL(p.preview))
       setPicks([])
-      setCaption('')
       setPassword(null)
       router.push(backHref)
     }, 800)
@@ -250,7 +249,7 @@ function UploadForm({ brand, galleries: initialGalleries, start }: Props & { sta
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                   <span className="admin-image-count">
-                    {picks.length} of {MAX} images · each becomes its own photo
+                    {picks.length} of {MAX} images · each becomes its own photo with its own caption
                   </span>
                   {!loading && (
                     <button
@@ -270,30 +269,53 @@ function UploadForm({ brand, galleries: initialGalleries, start }: Props & { sta
                   {picks.map((p, index) => (
                     <div
                       key={p.id}
-                      className="admin-image-preview-item"
-                      draggable={!loading}
-                      onDragStart={() => setDragIndex(index)}
+                      className="admin-upload-card"
                       onDragOver={(e) => onDragOver(e, index)}
-                      onDragEnd={() => setDragIndex(null)}
-                      style={{ cursor: loading ? 'default' : 'grab', opacity: dragIndex === index ? 0.5 : 1 }}
+                      style={{ opacity: dragIndex === index ? 0.5 : 1 }}
                     >
-                      <button type="button" className="admin-preview-open" onClick={() => setViewing(index)} aria-label={`View image ${index + 1} larger`}>
-                        <img src={p.preview} alt="" />
-                      </button>
-                      {!loading && p.state !== 'done' && <div className="admin-preview-tag">⋮⋮ Drag to reorder</div>}
-                      {p.state !== 'done' && !loading && (
-                        <button type="button" onClick={() => remove(p.id)} className="admin-image-remove-button" aria-label="Remove image">
-                          <X size={16} />
+                      <div
+                        className="admin-image-preview-item"
+                        draggable={!loading}
+                        onDragStart={() => setDragIndex(index)}
+                        onDragEnd={() => setDragIndex(null)}
+                        style={{ cursor: loading ? 'default' : 'grab' }}
+                      >
+                        <button type="button" className="admin-preview-open" onClick={() => setViewing(index)} aria-label={`View image ${index + 1} larger`}>
+                          <img src={p.preview} alt="" />
                         </button>
-                      )}
-                      <div className="admin-preview-number">{index + 1}</div>
-                      {(p.state === 'uploading' || p.state === 'done' || p.state === 'error') && (
-                        <div className={`admin-preview-progress ${p.state}`}>
-                          {p.state === 'error' ? 'Failed' : p.state === 'done' ? 'Uploaded' : `${Math.round(p.progress * 100)}%`}
-                          <div className="bar">
-                            <div style={{ width: `${Math.round(p.progress * 100)}%` }} />
+                        {!loading && p.state !== 'done' && <div className="admin-preview-tag">⋮⋮ Drag to reorder</div>}
+                        {p.state !== 'done' && !loading && (
+                          <button type="button" onClick={() => remove(p.id)} className="admin-image-remove-button" aria-label={`Remove image ${index + 1}`}>
+                            <X size={16} />
+                          </button>
+                        )}
+                        <div className="admin-preview-number">{index + 1}</div>
+                        {(p.state === 'uploading' || p.state === 'done' || p.state === 'error') && (
+                          <div className={`admin-preview-progress ${p.state}`}>
+                            {p.state === 'error' ? 'Failed' : p.state === 'done' ? 'Uploaded' : `${Math.round(p.progress * 100)}%`}
+                            <div className="bar">
+                              <div style={{ width: `${Math.round(p.progress * 100)}%` }} />
+                            </div>
                           </div>
-                        </div>
+                        )}
+                      </div>
+                      <textarea
+                        className="admin-upload-caption"
+                        rows={2}
+                        value={p.caption}
+                        onChange={(e) => update(p.id, { caption: e.target.value })}
+                        disabled={loading || p.state === 'done'}
+                        placeholder="Caption (optional)"
+                        aria-label={`Caption for image ${index + 1}`}
+                      />
+                      {index === 0 && picks.length > 1 && p.caption.trim() && !loading && (
+                        <button
+                          type="button"
+                          className="admin-copy-caption"
+                          onClick={() => setPicks((prev) => prev.map((x) => (x.state === 'done' ? x : { ...x, caption: p.caption })))}
+                        >
+                          Copy to all {picks.length} photos
+                        </button>
                       )}
                     </div>
                   ))}
@@ -318,23 +340,11 @@ function UploadForm({ brand, galleries: initialGalleries, start }: Props & { sta
             )}
           </div>
 
-          <div className="admin-form-section">
-            <label htmlFor="caption" className="admin-form-label">Caption (optional)</label>
-            <textarea
-              id="caption"
-              className="admin-form-textarea"
-              rows={4}
-              value={caption}
-              onChange={(e) => setCaption(e.target.value)}
-              placeholder="Shown under the photo. Long captions get a “More” link."
-            />
-            <p className="admin-form-help-text">Used for every image in this upload. You can change each one later.</p>
-          </div>
 
           <div className="admin-form-section">
             <SetPasswordField
               id="password"
-              label="Password (optional)"
+              label="Password for every photo in this upload (optional)"
               applied={password}
               onApply={setPassword}
               idleHelp={

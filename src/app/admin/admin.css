@@ -1439,9 +1439,10 @@
 
 .admin-image-preview-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 1.25rem 1rem;
   margin-top: 1.5rem;
+  align-items: start;
 }
 
 .admin-image-preview-item {
@@ -1661,6 +1662,15 @@
 .admin-preview-progress .bar div { height: 100%; background: #fff; transition: width 0.2s; }
 .admin-preview-progress.done .bar div { background: #4ade80; }
 .admin-preview-progress.error { background: rgba(220,38,38,0.85); }
+.admin-upload-card { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.admin-upload-caption {
+  width: 100%; resize: vertical; min-height: 3.25rem; padding: 0.5rem 0.625rem; border: 1px solid #e7e5e4; border-radius: 6px;
+  font: inherit; font-size: 0.875rem; line-height: 1.4; color: #1c1917; background: #fff;
+}
+.admin-upload-caption:focus { outline: none; border-color: #1c1917; }
+.admin-upload-caption:disabled { background: #fafaf9; color: #78716c; }
+.admin-copy-caption { align-self: flex-start; padding: 0; border: 0; background: none; font-size: 0.8125rem; font-weight: 600; color: #57534e; text-decoration: underline; cursor: pointer; }
+.admin-copy-caption:hover { color: #1c1917; }
 .admin-add-more {
   border: 2px dashed #d6d3d1; border-radius: 8px; display: flex; align-items: center; justify-content: center;
   cursor: pointer; aspect-ratio: 1; color: #a8a29e;
